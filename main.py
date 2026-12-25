@@ -16,6 +16,11 @@ DEFAULT_SERVERS_URL = "https://nintendo-source.github.io/Glaxist-v2.0/servers.js
 DEFAULT_UPDATE_URL = "https://nintendo-source.github.io/Glaxist-v2.0/manifest.json"
 LAUNCHER_VERSION = "2.0.0"
 
+SCRAPE_SOURCES = [
+    ("TopMinecraftServers", "https://topminecraftservers.org/type/Cracked"),
+    ("MCIP List", "https://www.minecraftiplist.com/server-tags/Cracked"),
+]
+
 def read(path, default=None):
     try:
         return json.loads(Path(path).read_text("utf-8"))
@@ -28,7 +33,7 @@ def write(path, value):
     p.write_text(json.dumps(value, indent=2), "utf-8")
 
 def get_json(url, headers=None, params=None):
-    r = requests.get(url, headers=headers or {}, params=params or {}, timeout=30)
+    r = requests.get(url, headers=headers or {}, params=params or {}, timeout=25)
     r.raise_for_status()
     return r.json()
 
@@ -164,7 +169,6 @@ def launch(folder, username):
         extra_jvm = profile.get("arguments", {}).get("jvm", [])
         extra_game = profile.get("arguments", {}).get("game", [])
     elif loader in ("forge", "neoforge"):
-        # Uses pre-installed loader profile JSON inside the instance if present; otherwise falls back to vanilla.
         local_profile = folder / f"{loader}-profile.json"
         if local_profile.exists():
             profile = read(local_profile, {})
@@ -210,6 +214,37 @@ def launch(folder, username):
     with open(folder / "launcher.log", "w", encoding="utf-8") as log:
         subprocess.Popen(cmd, cwd=game, stdout=log, stderr=subprocess.STDOUT)
 
+def _scrape_cracked_servers(limit=40):
+    servers = []
+    seen_ips = set()
+    headers = {"User-Agent": "GlaxistLauncher/2.0 (+https://github.com/nintendo-source/Glaxist-v2.0)"}
+    ip_re = re.compile(
+        r"\b(?:[a-z0-9-]+\.)+(?:net|org|com|gg|fun|host|mc|eu|us|io|xyz|top|cc|co)(?::\d{2,5})?\b",
+        re.I,
+    )
+    for source_name, url in SCRAPE_SOURCES:
+        try:
+            resp = requests.get(url, headers=headers, timeout=15)
+            resp.raise_for_status()
+            html = resp.text
+        except requests.RequestException:
+            continue
+        for match in re.finditer(r"<tr[^>]*>(.*?)</tr>", html, re.S | re.I):
+            row_text = re.sub(r"<[^>]+>", " ", match.group(1))
+            row_text = re.sub(r"\s+", " ", row_text).strip()
+            ip_match = ip_re.search(row_text)
+            if not ip_match:
+                continue
+            ip = ip_match.group(0).lower()
+            if ip in seen_ips:
+                continue
+            seen_ips.add(ip)
+            name = row_text.split(ip_match.group(0))[0].strip(" -|#0123456789")[:48] or source_name
+            servers.append({"name": name, "ip": ip, "mode": f"Cracked · {source_name}"})
+            if len(servers) >= limit:
+                return servers
+    return servers
+
 class Api:
     """Methods exposed to the UI."""
     def __init__(self):
@@ -218,12 +253,14 @@ class Api:
 
     def state(self):
         items = [dict(read(p, {}), id=p.parent.name) for p in INST.glob("*/instance.json")]
-        settings = read(DATA / "settings.json", {"ram_mb": 4096, "update_url": DEFAULT_UPDATE_URL})
+        settings = read(DATA / "settings.json", {"ram_mb": 4096})
+        settings.pop("update_url", None)
         return {
             "instances": items,
             "status": self._status,
             "user": read(DATA / "user.json", "Glaxist"),
             "settings": settings,
+            "version": LAUNCHER_VERSION,
         }
 
     def offline_uuid(self, username):
@@ -280,8 +317,12 @@ class Api:
     def explore_search(self, source, category, query):
         q = (query or "").strip()
         if source == "modrinth":
-            facets = [f'["project_type:{category}"]']
-            data = get_json("https://api.modrinth.com/v2/search", params={"query": q, "facets": json.dumps(facets), "limit": 24})
+            params = {"limit": 24}
+            if q:
+                params["query"] = q
+            if category:
+                params["facets"] = json.dumps([[f"project_type:{category}"]])
+            data = get_json("https://api.modrinth.com/v2/search", params=params)
             results = []
             for hit in data.get("hits", []):
                 item_id = f"mr:{hit['project_id']}"
@@ -306,14 +347,17 @@ class Api:
                 self._search_cache[item_id] = {"source": "curseforge", "mod_id": hit["id"], "category": category}
                 results.append({"id": item_id, "title": hit["name"], "summary": hit.get("summary", "")})
             return results
-        return [{"id": "", "title": "Planet Minecraft", "summary": "Open planetminecraft.com in your browser or use Modrinth/CurseForge for direct installs."}]
+        return [{"id": "", "title": "Planet Minecraft", "summary": "Use Modrinth or CurseForge for direct installs; PMC browsing is view-only."}]
 
     def explore_install(self, item_id, instance_id):
         meta = self._search_cache.get(item_id)
         if not meta or not instance_id:
             return
         inst_game = INST / Path(instance_id).name / "minecraft"
-        folder_map = {"mod": "mods", "modpack": "mods", "datapack": "datapacks", "plugin": "plugins", "map": "saves", "resourcepack": "resourcepacks", "shader": "shaderpacks"}
+        folder_map = {
+            "mod": "mods", "modpack": "mods", "datapack": "datapacks",
+            "plugin": "plugins", "map": "saves", "resourcepack": "resourcepacks", "shader": "shaderpacks",
+        }
         target_dir = inst_game / folder_map.get(meta["category"], "mods")
         target_dir.mkdir(parents=True, exist_ok=True)
         if meta["source"] == "modrinth":
@@ -325,12 +369,34 @@ class Api:
             self._status = f"Installed {file_info['filename']}"
 
     def servers(self):
+        sponsored = []
+        community = []
         settings = read(DATA / "settings.json", {})
-        url = settings.get("servers_url") or DEFAULT_SERVERS_URL
         try:
-            return get_json(url)
+            remote = get_json(DEFAULT_SERVERS_URL)
+            if isinstance(remote, dict):
+                sponsored = remote.get("sponsored") or []
+                community = remote.get("community") or remote.get("servers") or []
         except requests.RequestException:
-            return {"sponsored": [], "community": []}
+            pass
+        feed_url = settings.get("community_servers_url")
+        if not community and feed_url:
+            try:
+                feed = get_json(feed_url)
+                community = feed if isinstance(feed, list) else (feed.get("community") or feed.get("servers") or [])
+            except requests.RequestException:
+                pass
+        cache_file = CACHE / "cracked_servers.json"
+        cached = read(cache_file, {})
+        if not community:
+            if cached.get("items") and (time.time() - cached.get("ts", 0)) < 900:
+                community = cached["items"]
+            else:
+                scraped = _scrape_cracked_servers()
+                if scraped:
+                    write(cache_file, {"ts": int(time.time()), "items": scraped})
+                    community = scraped
+        return {"sponsored": sponsored, "community": community}
 
     def add_server(self, instance_id, name, ip):
         if not instance_id:
@@ -359,7 +425,6 @@ class Api:
         skin_path = SKINS / f"{Path(instance_id).name}.png"
         skin_path.parent.mkdir(parents=True, exist_ok=True)
         skin_path.write_bytes(raw)
-        # Creates a local single-player skin override resource pack inside the instance.
         pack_dir = INST / Path(instance_id).name / "minecraft" / "resourcepacks" / "GlaxistSkinOverride"
         textures_dir = pack_dir / "assets" / "minecraft" / "textures" / "entity"
         textures_dir.mkdir(parents=True, exist_ok=True)
@@ -371,16 +436,17 @@ class Api:
 
     def save_settings(self, cfg):
         current = read(DATA / "settings.json", {})
-        current.update(cfg or {})
+        clean = dict(cfg or {})
+        clean.pop("update_url", None)
+        current.update(clean)
         write(DATA / "settings.json", current)
 
     def save_theme(self, preset):
         write(THEMES / "active.json", preset or {})
 
-    def check_update(self, url):
-        target = url or DEFAULT_UPDATE_URL
+    def check_update(self):
         try:
-            remote = get_json(target)
+            remote = get_json(DEFAULT_UPDATE_URL)
             latest = str(remote.get("launcher_version", LAUNCHER_VERSION))
             if latest != LAUNCHER_VERSION:
                 return f"Update available: v{latest}"
@@ -391,5 +457,5 @@ class Api:
 if __name__ == "__main__":
     for d in (INST, CACHE, RUNTIMES, THEMES, SKINS):
         d.mkdir(parents=True, exist_ok=True)
-    webview.create_window("Glaxist", str(BUNDLE / "ui" / "index.html"), js_api=Api(), width=1120, height=740)
+    webview.create_window("Glaxist", str(BUNDLE / "ui" / "index.html"), js_api=Api(), width=1160, height=760)
     webview.start()
