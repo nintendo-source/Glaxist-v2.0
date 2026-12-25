@@ -1,0 +1,7 @@
+config.local.json
+.env
+data/
+build/
+dist/
+*.spec
+__pycache__/
