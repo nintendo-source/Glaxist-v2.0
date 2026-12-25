@@ -1,35 +1,972 @@
-<!doctype html><meta charset="utf-8"><title>Glaxist</title>
-<style>
-body{margin:0;font:14px "Segoe UI",sans-serif;color:#e8eaf6;background:radial-gradient(at 80% 0,#2a1b55,#07080e 60%) fixed;padding:20px;max-width:900px}
-.card{background:#ffffff0d;border:1px solid #ffffff1f;backdrop-filter:blur(14px);border-radius:14px;padding:14px;margin:10px 0}
-input,select,button{font:inherit;color:inherit;background:#141628;border:1px solid #ffffff2a;border-radius:8px;padding:7px 11px;margin:3px}
-button{cursor:pointer}button:hover{border-color:#22d3ee}svg{width:15px;height:15px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2}
-pre{max-height:220px;overflow:auto;white-space:pre-wrap}
-</style>
-<h1>Glaxist</h1>
-<div class="card">Player <input id="user" maxlength="16"> <span id="status"></span><div id="auth">
-<button onclick="signIn()">Verify ownership (Microsoft)</button><button onclick="run(api().sign_in_finish())">I have signed in</button><p id="code"></p></div></div>
-<div class="card"><input id="name" placeholder="Instance name">
-<select id="kind" onchange="search()"><option>release</option><option>snapshot</option><option>old_beta</option><option>old_alpha</option></select>
-<input id="q" placeholder="Search versions" oninput="search()"><select id="ver"></select>
-<select id="loader"><option>vanilla</option><option>fabric</option><option>quilt</option></select>
-<button onclick="run(api().create($('name').value,$('ver').value,$('loader').value))">Create instance</button></div>
-<div id="list"></div><div class="card"><div id="mods"></div><pre id="out"></pre></div>
-<script>
-const $=id=>document.getElementById(id), api=()=>pywebview.api;
-const icon=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
-function btn(path,label,parent,fn){const b=el('button','',parent);b.innerHTML=icon(path)+' ';b.append(label);b.onclick=fn}
-async function run(p){try{await p;await refresh()}catch(e){$('status').textContent=e.message||e}}
-async function signIn(){try{$('code').textContent=await api().sign_in_start()}catch(e){$('status').textContent=e.message}}
-async function search(){try{const v=await api().versions($('q').value,$('kind').value);$('ver').replaceChildren(...v.map(x=>new Option(x)))}catch(e){$('status').textContent=e.message}}
-async function mods(id){const box=$('mods');box.replaceChildren();for(const m of await api().mods(id))btn('M5 12h14',(m.endsWith('.disabled')?'Off: ':'On: ')+m.replace('.disabled',''),box,async()=>{await run(api().toggle(id,m));mods(id)})}
-async function refresh(){const s=await api().state();$('auth').hidden=s.owned;$('list').replaceChildren();
-for(const i of s.instances){const c=el('div','',$('list'));c.className='card';el('b',`${i.name}  |  ${i.version} ${i.loader} `,c);
-btn('M7 4l13 8-13 8z','Play',c,()=>run(api().play(i.id,$('user').value)));
-btn('M4 7h16M4 12h16M4 17h16','Mods',c,()=>mods(i.id));
-btn('M3 6h6l2 2h10v11H3z','Folder',c,()=>run(api().open_folder(i.id)));
-btn('M6 3h9l4 4v14H6z','Log',c,async()=>$('out').textContent=await api().log(i.id))}}
-addEventListener('pywebviewready',async()=>{const s=await api().state();$('user').value=s.user;await refresh();search();
-setInterval(async()=>$('status').textContent=(await api().state()).status,1500)});
-</script>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glaxist</title>
+  <style>
+    :root {
+      --bg-base: #07080e;
+      --bg-glow: #2a1b55;
+      --accent: #22d3ee;
+      --accent-2: #a855f7;
+      --glass: rgba(255, 255, 255, 0.055);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-blur: 16px;
+      --text: #eef0ff;
+      --muted: #9aa2c7;
+      --radius: 14px;
+      --btn-pad-y: 8px;
+      --btn-pad-x: 13px;
+      --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+
+    body {
+      font-family: var(--font-ui);
+      font-size: 14px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 82% 8%, color-mix(in srgb, var(--bg-glow) 75%, transparent), transparent 55%),
+        radial-gradient(circle at 12% 92%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 50%),
+        var(--bg-base);
+      background-size: cover;
+      background-position: center;
+    }
+
+    #bg-media {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+      display: none;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 232px 1fr;
+      height: 100vh;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 16px 12px;
+      background: var(--glass);
+      backdrop-filter: blur(var(--glass-blur));
+      border-right: 1px solid var(--glass-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-size: 16px;
+    }
+
+    .brand svg {
+      width: 24px;
+      height: 24px;
+      color: var(--accent);
+      flex: none;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: calc(var(--radius) - 4px);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-btn.active {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.1);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+
+    .nav-icon svg, .nav-icon img {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+    }
+
+    .profile-box {
+      margin-top: auto;
+      padding: 10px;
+      border-radius: var(--radius);
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .profile-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--glass-border);
+      background: rgba(7, 8, 14, 0.35);
+      backdrop-filter: blur(var(--glass-blur));
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px 36px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(var(--glass-blur));
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: rgba(15, 18, 34, 0.78);
+      border: 1px solid var(--glass-border);
+      border-radius: calc(var(--radius) - 5px);
+      padding: var(--btn-pad-y) var(--btn-pad-x);
+    }
+
+    input[type="color"] {
+      padding: 2px;
+      width: 48px;
+      height: 34px;
+      cursor: pointer;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: 0.14s ease;
+    }
+
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    svg.ico {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--glass-border);
+      border-radius: var(--radius);
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+      transition: 0.15s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+    }
+
+    .skin-preview {
+      width: 128px;
+      height: 128px;
+      image-rendering: pixelated;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(0, 0, 0, 0.35);
+    }
+
+    pre {
+      margin: 0;
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5f5;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <video id="bg-media" autoplay loop muted playsinline></video>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/>
+          <polyline points="12 22 12 12"/>
+          <polyline points="21 7 12 12 3 7"/>
+        </svg>
+        <span>GLAXIST</span>
+      </div>
+
+      <nav id="nav"></nav>
+
+      <div class="profile-box">
+        <span class="profile-label">Offline Identity</span>
+        <input id="user" maxlength="16" placeholder="Glaxist" value="Glaxist">
+        <span id="uuid-preview" style="font-size:11px;color:var(--muted);word-break:break-all;"></span>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <h1 class="page-title" id="page-title">Instances</h1>
+        <div class="row">
+          <span class="status-pill" id="status">Offline ready</span>
+          <button id="btn-update" onclick="checkUpdate()">
+            <span id="ico-update"></span>
+            <span>Updates</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- INSTANCES TAB -->
+        <section class="tab-panel active" id="tab-instances">
+          <div class="card">
+            <div class="row">
+              <input id="name" placeholder="Instance name">
+              <select id="kind" onchange="searchVersions()">
+                <option value="release">release</option>
+                <option value="snapshot">snapshot</option>
+                <option value="old_beta">old_beta</option>
+                <option value="old_alpha">old_alpha</option>
+              </select>
+              <input id="q" placeholder="Search Mojang versions" oninput="searchVersions()">
+              <select id="ver"></select>
+              <select id="loader">
+                <option value="vanilla">vanilla</option>
+                <option value="fabric">fabric</option>
+                <option value="quilt">quilt</option>
+                <option value="forge">forge</option>
+                <option value="neoforge">neoforge</option>
+              </select>
+              <button class="primary" onclick="createInstance()">Create instance</button>
+            </div>
+          </div>
+
+          <div class="grid" id="instances-grid"></div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+              <strong id="selected-instance-label">Instance Manager</strong>
+              <div class="row" id="mods-filter"></div>
+            </div>
+            <div class="row" id="mods-list" style="margin-bottom:10px;"></div>
+            <pre id="out">Console output will appear here.</pre>
+          </div>
+        </section>
+
+        <!-- EXPLORE TAB -->
+        <section class="tab-panel" id="tab-explore">
+          <div class="card">
+            <div class="row">
+              <input id="explore-q" placeholder="Search mods, modpacks, shaders, maps..." style="flex:1;min-width:220px;">
+              <select id="explore-source">
+                <option value="modrinth">Modrinth</option>
+                <option value="curseforge">CurseForge</option>
+                <option value="pmc">Planet Minecraft</option>
+              </select>
+              <select id="explore-cat">
+                <option value="mod">Mods</option>
+                <option value="modpack">Modpacks</option>
+                <option value="datapack">Data Packs</option>
+                <option value="plugin">Plugins</option>
+                <option value="map">Maps</option>
+                <option value="resourcepack">Resource Packs</option>
+                <option value="shader">Shaders</option>
+              </select>
+              <select id="explore-target"></select>
+              <button class="primary" onclick="exploreSearch()">Search</button>
+            </div>
+          </div>
+          <div class="grid" id="explore-results"></div>
+        </section>
+
+        <!-- SERVERS TAB -->
+        <section class="tab-panel" id="tab-servers">
+          <div class="card">
+            <div class="row" style="justify-content:space-between;">
+              <div class="row">
+                <input id="server-q" placeholder="Filter cracked servers (SMP, PvP, BedWars...)" oninput="renderServers()">
+                <select id="server-target"></select>
+              </div>
+              <button onclick="loadServers()">Refresh list</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-bottom:10px;">
+              <strong>Sponsored Servers</strong>
+              <span class="badge">Promoted</span>
+            </div>
+            <div class="grid" id="servers-sponsored"></div>
+          </div>
+          <div class="card">
+            <strong style="display:block;margin-bottom:10px;">Community Cracked Servers</strong>
+            <div class="grid" id="servers-community"></div>
+          </div>
+        </section>
+
+        <!-- MANUAL UPLOAD TAB -->
+        <section class="tab-panel" id="tab-upload">
+          <div class="card">
+            <div class="row" style="margin-bottom:12px;">
+              <select id="upload-target"></select>
+              <select id="upload-type">
+                <option value="mods">Mods (.jar)</option>
+                <option value="resourcepacks">Resource Packs (.zip)</option>
+                <option value="shaderpacks">Shaders (.zip)</option>
+                <option value="datapacks">Data Packs (.zip)</option>
+                <option value="saves">Maps / Worlds (.zip)</option>
+                <option value="modpacks">Modpacks (.mrpack / .zip)</option>
+              </select>
+              <button onclick="document.getElementById('upload-file').click()">Choose file</button>
+              <input type="file" id="upload-file" hidden onchange="handleUploadFiles(this.files)">
+            </div>
+            <div class="dropzone" id="dropzone">
+              Drop files here to install them into the selected instance folder.
+            </div>
+          </div>
+        </section>
+
+        <!-- SKIN STUDIO TAB -->
+        <section class="tab-panel" id="tab-skin">
+          <div class="grid-2">
+            <div class="card">
+              <div class="field">
+                <label>Target Instance (Single-Player Injection)</label>
+                <select id="skin-target"></select>
+              </div>
+              <div class="field">
+                <label>Skin PNG (64x64 or 64x32)</label>
+                <input type="file" id="skin-file" accept="image/png" onchange="previewSkin(this.files[0])">
+              </div>
+              <div class="field">
+                <label>Model Type</label>
+                <select id="skin-model">
+                  <option value="classic">Classic (Steve)</option>
+                  <option value="slim">Slim (Alex)</option>
+                </select>
+              </div>
+              <button class="primary" onclick="injectSkin()">Inject into single-player</button>
+            </div>
+            <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+              <span class="profile-label">Skin Preview</span>
+              <img id="skin-img" class="skin-preview" alt="Skin preview">
+              <span id="skin-info" style="font-size:12px;color:var(--muted);">No skin selected</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS TAB -->
+        <section class="tab-panel" id="tab-settings">
+          <div class="grid-2">
+            <div class="card">
+              <h3 style="margin-top:0;">General &amp; Integrations</h3>
+              <div class="field">
+                <label>Allocated RAM (MB)</label>
+                <input id="ram-mb" type="number" min="1024" step="512" value="4096">
+              </div>
+              <div class="field">
+                <label>CurseForge API Key (stored locally, optional)</label>
+                <input id="cf-key" type="password" placeholder="Leave blank to use Modrinth">
+              </div>
+              <div class="field">
+                <label>Auto-Update Manifest URL</label>
+                <input id="update-url" value="https://nintendo-source.github.io/Glaxist-v2.0/manifest.json">
+              </div>
+              <button class="primary" onclick="saveGeneral()">Save general settings</button>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top:0;">Appearance Engine</h3>
+              <div class="row" style="margin-bottom:10px;">
+                <div class="field" style="margin:0;">
+                  <label>Accent</label>
+                  <input id="theme-accent" type="color" value="#22d3ee" oninput="applyTheme()">
+                </div>
+                <div class="field" style="margin:0;">
+                  <label>Glow</label>
+                  <input id="theme-glow" type="color" value="#2a1b55" oninput="applyTheme()">
+                </div>
+                <div class="field" style="margin:0;">
+                  <label>Radius (px)</label>
+                  <input id="theme-radius" type="range" min="0" max="28" value="14" oninput="applyTheme()">
+                </div>
+                <div class="field" style="margin:0;">
+                  <label>Blur (px)</label>
+                  <input id="theme-blur" type="range" min="0" max="32" value="16" oninput="applyTheme()">
+                </div>
+              </div>
+              <div class="field">
+                <label>Background Image/Video URL or File</label>
+                <div class="row">
+                  <input id="bg-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()">
+                  <input type="file" accept="image/*,video/*" onchange="handleAssetUpload('bg', this.files[0])">
+                </div>
+              </div>
+              <div class="field">
+                <label>Custom Font (.ttf / .otf) or URL</label>
+                <div class="row">
+                  <input id="font-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()">
+                  <input type="file" accept=".ttf,.otf,.woff2" onchange="handleAssetUpload('font', this.files[0])">
+                </div>
+              </div>
+              <div class="field">
+                <label>UI Click Sound URL or File</label>
+                <div class="row">
+                  <input id="sound-url" placeholder="https://... or local audio" style="flex:1;">
+                  <input type="file" accept="audio/*" onchange="handleAssetUpload('sound', this.files[0])">
+                </div>
+              </div>
+              <div class="row">
+                <button class="primary" onclick="saveTheme()">Save preset</button>
+                <button onclick="resetTheme()">Reset default</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-top:0;">Tab Icons</h3>
+            <div class="grid" id="tab-icon-settings"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const TABS = [
+      { id: 'instances', label: 'Instances', path: 'M4 6h7v7H4zm9 0h7v7h-7zM4 15h7v5H4zm9 0h7v5h-7z' },
+      { id: 'explore',   label: 'Explore',   path: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm10 16-4.35-4.35' },
+      { id: 'servers',   label: 'Servers',   path: 'M4 5h16v6H4zm0 8h16v6H4M8 8h.01M8 16h.01' },
+      { id: 'upload',    label: 'Manual Upload', path: 'M12 16V4m0 0-4 4m4-4 4 4M4 20h16' },
+      { id: 'skin',      label: 'Skin Studio', path: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0' },
+      { id: 'settings',  label: 'Settings',  path: 'M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' }
+    ];
+
+    const $ = id => document.getElementById(id);
+    const hasApi = () => !!(window.pywebview && window.pywebview.api);
+    let currentTab = 'instances';
+    let selectedInstanceId = null;
+    let customIcons = JSON.parse(localStorage.getItem('glaxist_icons') || '{}');
+    let serversCache = { sponsored: [], community: [] };
+    let skinDataUrl = '';
+
+    function svgIcon(path) {
+      return `<svg class="ico" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+    }
+
+    function renderNav() {
+      const nav = $('nav');
+      nav.innerHTML = '';
+      for (const t of TABS) {
+        const btn = document.createElement('button');
+        btn.className = 'nav-btn' + (t.id === currentTab ? ' active' : '');
+        btn.dataset.tab = t.id;
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'nav-icon';
+        const custom = customIcons[t.id];
+        if (custom && (custom.startsWith('http') || custom.startsWith('data:') || custom.startsWith('file:'))) {
+          const img = document.createElement('img');
+          img.src = custom;
+          iconSpan.appendChild(img);
+        } else {
+          iconSpan.innerHTML = svgIcon(custom || t.path);
+        }
+        const label = document.createElement('span');
+        label.textContent = t.label;
+        btn.append(iconSpan, label);
+        btn.onclick = () => switchTab(t.id);
+        nav.appendChild(btn);
+      }
+      renderTabIconSettings();
+    }
+
+    function switchTab(id) {
+      currentTab = id;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + id));
+      const meta = TABS.find(t => t.id === id);
+      $('page-title').textContent = meta ? meta.label : id;
+    }
+
+    function renderTabIconSettings() {
+      const box = $('tab-icon-settings');
+      if (!box) return;
+      box.innerHTML = '';
+      for (const t of TABS) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.margin = '0';
+        card.innerHTML = `
+          <div style="font-weight:600;margin-bottom:6px;">${t.label}</div>
+          <input type="text" placeholder="SVG path or URL" value="${customIcons[t.id] || ''}" data-tab="${t.id}" style="width:100%;margin-bottom:6px;">
+          <div class="row">
+            <input type="file" accept=".svg,.png" data-file-tab="${t.id}" style="max-width:170px;">
+            <button onclick="resetTabIcon('${t.id}')">Reset</button>
+          </div>
+        `;
+        const txt = card.querySelector('input[type="text"]');
+        txt.onchange = () => { customIcons[t.id] = txt.value.trim(); persistIcons(); renderNav(); };
+        const file = card.querySelector('input[type="file"]');
+        file.onchange = e => {
+          const f = e.target.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => { customIcons[t.id] = r.result; persistIcons(); renderNav(); };
+          r.readAsDataURL(f);
+        };
+        box.appendChild(card);
+      }
+    }
+
+    function persistIcons() {
+      localStorage.setItem('glaxist_icons', JSON.stringify(customIcons));
+    }
+
+    function resetTabIcon(id) {
+      delete customIcons[id];
+      persistIcons();
+      renderNav();
+    }
+
+    function applyTheme() {
+      const root = document.documentElement.style;
+      root.setProperty('--accent', $('theme-accent').value);
+      root.setProperty('--bg-glow', $('theme-glow').value);
+      root.setProperty('--radius', $('theme-radius').value + 'px');
+      root.setProperty('--glass-blur', $('theme-blur').value + 'px');
+
+      const fontUrl = $('font-url').value.trim();
+      if (fontUrl) {
+        let styleEl = $('dynamic-font');
+        if (!styleEl) {
+          styleEl = document.createElement('style');
+          styleEl.id = 'dynamic-font';
+          document.head.appendChild(styleEl);
+        }
+        styleEl.textContent = `@font-face{font-family:'GlaxistCustomFont';src:url('${fontUrl}');}:root{--font-ui:'GlaxistCustomFont',sans-serif;}`;
+      }
+
+      const bgUrl = $('bg-url').value.trim();
+      const vid = $('bg-media');
+      if (bgUrl && /\.(mp4|webm|ogg)(\?|$)/i.test(bgUrl)) {
+        vid.src = bgUrl;
+        vid.style.display = 'block';
+      } else {
+        vid.style.display = 'none';
+        document.body.style.backgroundImage = bgUrl
+          ? `url('${bgUrl}')`
+          : '';
+      }
+    }
+
+    function handleAssetUpload(kind, file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      if (kind === 'bg') $('bg-url').value = url;
+      if (kind === 'font') $('font-url').value = url;
+      if (kind === 'sound') $('sound-url').value = url;
+      applyTheme();
+    }
+
+    function saveTheme() {
+      const preset = {
+        accent: $('theme-accent').value,
+        glow: $('theme-glow').value,
+        radius: $('theme-radius').value,
+        blur: $('theme-blur').value,
+        bgUrl: $('bg-url').value,
+        fontUrl: $('font-url').value,
+        soundUrl: $('sound-url').value
+      };
+      localStorage.setItem('glaxist_theme', JSON.stringify(preset));
+      if (hasApi() && pywebview.api.save_theme) pywebview.api.save_theme(preset);
+      $('status').textContent = 'Theme saved';
+    }
+
+    function resetTheme() {
+      localStorage.removeItem('glaxist_theme');
+      $('theme-accent').value = '#22d3ee';
+      $('theme-glow').value = '#2a1b55';
+      $('theme-radius').value = '14';
+      $('theme-blur').value = '16';
+      $('bg-url').value = '';
+      $('font-url').value = '';
+      $('sound-url').value = '';
+      applyTheme();
+    }
+
+    function loadSavedTheme() {
+      const raw = localStorage.getItem('glaxist_theme');
+      if (!raw) return;
+      try {
+        const p = JSON.parse(raw);
+        if (p.accent) $('theme-accent').value = p.accent;
+        if (p.glow) $('theme-glow').value = p.glow;
+        if (p.radius) $('theme-radius').value = p.radius;
+        if (p.blur) $('theme-blur').value = p.blur;
+        if (p.bgUrl) $('bg-url').value = p.bgUrl;
+        if (p.fontUrl) $('font-url').value = p.fontUrl;
+        if (p.soundUrl) $('sound-url').value = p.soundUrl;
+        applyTheme();
+      } catch (_) {}
+    }
+
+    async function updateOfflineUuidPreview() {
+      const name = ($('user').value || 'Glaxist').trim() || 'Glaxist';
+      if (hasApi() && pywebview.api.offline_uuid) {
+        $('uuid-preview').textContent = 'UUID: ' + await pywebview.api.offline_uuid(name);
+      } else {
+        $('uuid-preview').textContent = 'Offline mode: ' + name;
+      }
+    }
+
+    async function searchVersions() {
+      if (!hasApi() || !pywebview.api.versions) return;
+      const list = await pywebview.api.versions($('q').value, $('kind').value);
+      $('ver').replaceChildren(...list.map(v => new Option(v)));
+    }
+
+    async function createInstance() {
+      if (!hasApi() || !pywebview.api.create) return;
+      await pywebview.api.create($('name').value, $('ver').value, $('loader').value);
+      await refreshState();
+    }
+
+    async function refreshState() {
+      if (!hasApi() || !pywebview.api.state) return;
+      const s = await pywebview.api.state();
+      if (s.user && !$('user').dataset.dirty) $('user').value = s.user;
+      if (s.status) $('status').textContent = s.status;
+      await updateOfflineUuidPreview();
+
+      const targets = ['explore-target', 'server-target', 'upload-target', 'skin-target'];
+      for (const id of targets) {
+        const sel = $(id);
+        const prev = sel.value;
+        sel.replaceChildren(...(s.instances || []).map(i => new Option(`${i.name} (${i.version} ${i.loader})`, i.id)));
+        if (prev) sel.value = prev;
+      }
+
+      const grid = $('instances-grid');
+      grid.innerHTML = '';
+      for (const inst of (s.instances || [])) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.margin = '0';
+        card.innerHTML = `
+          <div style="font-weight:700;margin-bottom:4px;">${inst.name}</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${inst.version} · ${inst.loader}</div>
+          <div class="row"></div>
+        `;
+        const row = card.querySelector('.row');
+        const playBtn = document.createElement('button');
+        playBtn.className = 'primary';
+        playBtn.textContent = 'Play';
+        playBtn.onclick = () => pywebview.api.play(inst.id, $('user').value || 'Glaxist');
+
+        const manageBtn = document.createElement('button');
+        manageBtn.textContent = 'Manage';
+        manageBtn.onclick = () => openInstanceManager(inst);
+
+        const folderBtn = document.createElement('button');
+        folderBtn.textContent = 'Folder';
+        folderBtn.onclick = () => pywebview.api.open_folder(inst.id);
+
+        row.append(playBtn, manageBtn, folderBtn);
+        grid.appendChild(card);
+      }
+    }
+
+    async function openInstanceManager(inst) {
+      selectedInstanceId = inst.id;
+      $('selected-instance-label').textContent = `${inst.name} (${inst.version} · ${inst.loader})`;
+      if (hasApi() && pywebview.api.mods) {
+        const items = await pywebview.api.mods(inst.id);
+        const box = $('mods-list');
+        box.innerHTML = '';
+        for (const m of items) {
+          const off = m.endsWith('.disabled');
+          const b = document.createElement('button');
+          b.textContent = (off ? 'OFF: ' : 'ON: ') + m.replace(/\.disabled$/, '');
+          b.onclick = async () => { await pywebview.api.toggle(inst.id, m); openInstanceManager(inst); };
+          box.appendChild(b);
+        }
+      }
+      if (hasApi() && pywebview.api.log) {
+        $('out').textContent = await pywebview.api.log(inst.id);
+      }
+    }
+
+    async function exploreSearch() {
+      if (!hasApi() || !pywebview.api.explore_search) return;
+      const res = await pywebview.api.explore_search(
+        $('explore-source').value,
+        $('explore-cat').value,
+        $('explore-q').value
+      );
+      const box = $('explore-results');
+      box.innerHTML = '';
+      for (const item of (res || [])) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.margin = '0';
+        card.innerHTML = `<div style="font-weight:600;">${item.title}</div><div style="font-size:12px;color:var(--muted);margin:4px 0 10px;">${item.summary || ''}</div>`;
+        const btn = document.createElement('button');
+        btn.className = 'primary';
+        btn.textContent = 'Install';
+        btn.onclick = () => pywebview.api.explore_install(item.id, $('explore-target').value);
+        card.appendChild(btn);
+        box.appendChild(card);
+      }
+    }
+
+    async function loadServers() {
+      const url = 'https://nintendo-source.github.io/Glaxist-v2.0/servers.json';
+      try {
+        const data = hasApi() && pywebview.api.servers
+          ? await pywebview.api.servers()
+          : await (await fetch(url)).json();
+        serversCache.sponsored = data.sponsored || [];
+        serversCache.community = data.community || data.servers || [];
+      } catch (_) {}
+      renderServers();
+    }
+
+    function renderServers() {
+      const q = ($('server-q').value || '').toLowerCase();
+      const filterFn = s => !q || JSON.stringify(s).toLowerCase().includes(q);
+      const draw = (targetId, list, sponsored) => {
+        const box = $(targetId);
+        box.innerHTML = '';
+        for (const s of list.filter(filterFn)) {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.style.margin = '0';
+          card.innerHTML = `
+            <div class="row" style="justify-content:space-between;margin-bottom:4px;">
+              <strong>${s.name}</strong>
+              ${sponsored ? '<span class="badge">Sponsored</span>' : ''}
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${s.ip} · ${s.mode || 'Cracked'}</div>
+          `;
+          const copyBtn = document.createElement('button');
+          copyBtn.textContent = 'Copy IP';
+          copyBtn.onclick = () => navigator.clipboard?.writeText(s.ip);
+          const addBtn = document.createElement('button');
+          addBtn.className = 'primary';
+          addBtn.textContent = 'Add to instance';
+          addBtn.onclick = () => hasApi() && pywebview.api.add_server?.($('server-target').value, s.name, s.ip);
+          card.append(copyBtn, addBtn);
+          box.appendChild(card);
+        }
+      };
+      draw('servers-sponsored', serversCache.sponsored, true);
+      draw('servers-community', serversCache.community, false);
+    }
+
+    function handleUploadFiles(files) {
+      if (!files || !files.length) return;
+      const instId = $('upload-target').value;
+      const folder = $('upload-type').value;
+      for (const f of files) {
+        if (hasApi() && pywebview.api.upload_file) {
+          pywebview.api.upload_file(instId, folder, f.path || f.name);
+        }
+      }
+      $('status').textContent = `Queued ${files.length} file(s) for ${folder}`;
+    }
+
+    function previewSkin(file) {
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        skinDataUrl = r.result;
+        $('skin-img').src = skinDataUrl;
+        $('skin-info').textContent = file.name;
+      };
+      r.readAsDataURL(file);
+    }
+
+    async function injectSkin() {
+      if (!skinDataUrl) return;
+      const instId = $('skin-target').value;
+      const model = $('skin-model').value;
+      if (hasApi() && pywebview.api.inject_skin) {
+        await pywebview.api.inject_skin(instId, skinDataUrl, model);
+      }
+      $('status').textContent = 'Skin injected into single-player';
+    }
+
+    async function saveGeneral() {
+      const cfg = {
+        ram_mb: Number($('ram-mb').value || 4096),
+        curseforge_key: $('cf-key').value.trim(),
+        update_url: $('update-url').value.trim()
+      };
+      if (hasApi() && pywebview.api.save_settings) {
+        await pywebview.api.save_settings(cfg);
+      }
+      $('status').textContent = 'Settings saved';
+    }
+
+    async function checkUpdate() {
+      if (hasApi() && pywebview.api.check_update) {
+        $('status').textContent = await pywebview.api.check_update($('update-url').value.trim());
+      }
+    }
+
+    const dz = $('dropzone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleUploadFiles(e.dataTransfer.files); });
+
+    $('ico-update').innerHTML = svgIcon('M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6');
+    $('user').addEventListener('input', () => { $('user').dataset.dirty = '1'; updateOfflineUuidPreview(); });
+
+    renderNav();
+    loadSavedTheme();
+    loadServers();
+
+    addEventListener('pywebviewready', async () => {
+      await refreshState();
+      await searchVersions();
+      setInterval(async () => {
+        if (hasApi() && pywebview.api.state) {
+          const s = await pywebview.api.state();
+          if (s.status) $('status').textContent = s.status;
+        }
+      }, 1500);
+    });
+  </script>
+</body>
+</html>
