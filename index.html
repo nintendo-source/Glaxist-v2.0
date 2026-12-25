@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>Glaxist</title>
+<style>
+body{margin:0;font:14px "Segoe UI",sans-serif;color:#e8eaf6;background:radial-gradient(at 80% 0,#2a1b55,#07080e 60%) fixed;padding:20px;max-width:900px}
+.card{background:#ffffff0d;border:1px solid #ffffff1f;backdrop-filter:blur(14px);border-radius:14px;padding:14px;margin:10px 0}
+input,select,button{font:inherit;color:inherit;background:#141628;border:1px solid #ffffff2a;border-radius:8px;padding:7px 11px;margin:3px}
+button{cursor:pointer}button:hover{border-color:#22d3ee}svg{width:15px;height:15px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2}
+pre{max-height:220px;overflow:auto;white-space:pre-wrap}
+</style>
+<h1>Glaxist</h1>
+<div class="card">Player <input id="user" maxlength="16"> <span id="status"></span><div id="auth">
+<button onclick="signIn()">Verify ownership (Microsoft)</button><button onclick="run(api().sign_in_finish())">I have signed in</button><p id="code"></p></div></div>
+<div class="card"><input id="name" placeholder="Instance name">
+<select id="kind" onchange="search()"><option>release</option><option>snapshot</option><option>old_beta</option><option>old_alpha</option></select>
+<input id="q" placeholder="Search versions" oninput="search()"><select id="ver"></select>
+<select id="loader"><option>vanilla</option><option>fabric</option><option>quilt</option></select>
+<button onclick="run(api().create($('name').value,$('ver').value,$('loader').value))">Create instance</button></div>
+<div id="list"></div><div class="card"><div id="mods"></div><pre id="out"></pre></div>
+<script>
+const $=id=>document.getElementById(id), api=()=>pywebview.api;
+const icon=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function btn(path,label,parent,fn){const b=el('button','',parent);b.innerHTML=icon(path)+' ';b.append(label);b.onclick=fn}
+async function run(p){try{await p;await refresh()}catch(e){$('status').textContent=e.message||e}}
+async function signIn(){try{$('code').textContent=await api().sign_in_start()}catch(e){$('status').textContent=e.message}}
+async function search(){try{const v=await api().versions($('q').value,$('kind').value);$('ver').replaceChildren(...v.map(x=>new Option(x)))}catch(e){$('status').textContent=e.message}}
+async function mods(id){const box=$('mods');box.replaceChildren();for(const m of await api().mods(id))btn('M5 12h14',(m.endsWith('.disabled')?'Off: ':'On: ')+m.replace('.disabled',''),box,async()=>{await run(api().toggle(id,m));mods(id)})}
+async function refresh(){const s=await api().state();$('auth').hidden=s.owned;$('list').replaceChildren();
+for(const i of s.instances){const c=el('div','',$('list'));c.className='card';el('b',`${i.name}  |  ${i.version} ${i.loader} `,c);
+btn('M7 4l13 8-13 8z','Play',c,()=>run(api().play(i.id,$('user').value)));
+btn('M4 7h16M4 12h16M4 17h16','Mods',c,()=>mods(i.id));
+btn('M3 6h6l2 2h10v11H3z','Folder',c,()=>run(api().open_folder(i.id)));
+btn('M6 3h9l4 4v14H6z','Log',c,async()=>$('out').textContent=await api().log(i.id))}}
+addEventListener('pywebviewready',async()=>{const s=await api().state();$('user').value=s.user;await refresh();search();
+setInterval(async()=>$('status').textContent=(await api().state()).status,1500)});
+</script>
