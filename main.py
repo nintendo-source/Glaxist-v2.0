@@ -1,4 +1,4 @@
-import base64, hashlib, json, os, re, shutil, subprocess, sys, threading, time, uuid, zipfile
+import base64, hashlib, html, json, os, re, shutil, subprocess, sys, threading, time, uuid, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import requests, webview
@@ -17,9 +17,23 @@ DEFAULT_UPDATE_URL = "https://nintendo-source.github.io/Glaxist-v2.0/manifest.js
 LAUNCHER_VERSION = "2.0.0"
 
 SCRAPE_SOURCES = [
+    ("minecraft-servers.gg", "https://minecraft-servers.gg/cracked-servers"),
     ("TopMinecraftServers", "https://topminecraftservers.org/type/Cracked"),
-    ("MCIP List", "https://www.minecraftiplist.com/server-tags/Cracked"),
+    ("Minecraft-ServerList", "https://minecraft-serverlist.com/list/edition/java/cracked"),
+    ("TopG", "https://topg.org/minecraft-servers/type/cracked/"),
 ]
+
+HOST_RE = re.compile(
+    r"\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
+    r"(?:net|org|com|gg|fun|host|mc|eu|us|io|xyz|top|cc|co|me|online|live|play|craft)"
+    r"(?::\d{2,5})?\b",
+    re.I,
+)
+BLOCKED_HOSTS = {
+    "minecraft-servers.gg", "topminecraftservers.org", "minecraft-serverlist.com",
+    "topg.org", "discord.gg", "discord.com", "youtube.com", "youtu.be",
+    "cloudflare.com", "jsdelivr.net", "mojang.com", "modrinth.com",
+}
 
 def read(path, default=None):
     try:
@@ -64,6 +78,21 @@ def offline_uuid_hex(name):
 
 def offline_uuid_dashed(name):
     return str(uuid.UUID(bytes=hashlib.md5(f"OfflinePlayer:{name}".encode()).digest(), version=3))
+
+def _avatar_file():
+    for ext in ("png", "jpg", "jpeg", "webp"):
+        p = DATA / f"avatar.{ext}"
+        if p.exists():
+            return p
+    return None
+
+def _avatar_data_url():
+    p = _avatar_file()
+    if not p:
+        return ""
+    ext = p.suffix.lstrip(".").lower()
+    mime = "image/jpeg" if ext in ("jpg", "jpeg") else f"image/{ext}"
+    return f"data:{mime};base64," + base64.b64encode(p.read_bytes()).decode("ascii")
 
 def manifest():
     cached = CACHE / "versions.json"
@@ -214,33 +243,50 @@ def launch(folder, username):
     with open(folder / "launcher.log", "w", encoding="utf-8") as log:
         subprocess.Popen(cmd, cwd=game, stdout=log, stderr=subprocess.STDOUT)
 
-def _scrape_cracked_servers(limit=40):
+def _clean_text(raw_html):
+    text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw_html, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+def _scrape_cracked_servers(limit=60):
     servers = []
-    seen_ips = set()
-    headers = {"User-Agent": "GlaxistLauncher/2.0 (+https://github.com/nintendo-source/Glaxist-v2.0)"}
-    ip_re = re.compile(
-        r"\b(?:[a-z0-9-]+\.)+(?:net|org|com|gg|fun|host|mc|eu|us|io|xyz|top|cc|co)(?::\d{2,5})?\b",
-        re.I,
-    )
+    seen = set()
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
     for source_name, url in SCRAPE_SOURCES:
         try:
-            resp = requests.get(url, headers=headers, timeout=15)
+            resp = requests.get(url, headers=headers, timeout=20)
             resp.raise_for_status()
-            html = resp.text
+            page = resp.text
         except requests.RequestException:
             continue
-        for match in re.finditer(r"<tr[^>]*>(.*?)</tr>", html, re.S | re.I):
-            row_text = re.sub(r"<[^>]+>", " ", match.group(1))
-            row_text = re.sub(r"\s+", " ", row_text).strip()
-            ip_match = ip_re.search(row_text)
-            if not ip_match:
+
+        blocks = re.findall(r"<(?:tr|li|article|div)[^>]*>.*?</(?:tr|li|article|div)>", page, flags=re.S | re.I)
+        for block in blocks:
+            text = _clean_text(block)
+            if len(text) < 8 or len(text) > 600:
                 continue
-            ip = ip_match.group(0).lower()
-            if ip in seen_ips:
+            matches = [m.group(0).lower() for m in HOST_RE.finditer(text)]
+            ip = next((h for h in matches if h.split(":")[0] not in BLOCKED_HOSTS), "")
+            if not ip or ip in seen:
                 continue
-            seen_ips.add(ip)
-            name = row_text.split(ip_match.group(0))[0].strip(" -|#0123456789")[:48] or source_name
-            servers.append({"name": name, "ip": ip, "mode": f"Cracked · {source_name}"})
+            seen.add(ip)
+
+            players_match = re.search(r"\b(\d{1,5})\s*/\s*(\d{1,5})\b", text)
+            players = f"{players_match.group(1)}/{players_match.group(2)}" if players_match else ""
+            ver_match = re.search(r"\b(26\.\d+(?:\.\d+)?|1\.\d{1,2}(?:\.\d+)?)\b", text)
+            version = ver_match.group(1) if ver_match else ""
+            before_ip = text.split(ip, 1)[0] if ip in text else text
+            name = re.sub(r"^[#*\d\.\-\s|]+", "", before_ip).strip(" -|•")[:44] or ip
+            servers.append({
+                "name": name,
+                "ip": ip,
+                "mode": f"Cracked · {source_name}",
+                "version": version,
+                "players": players,
+            })
             if len(servers) >= limit:
                 return servers
     return servers
@@ -259,6 +305,7 @@ class Api:
             "instances": items,
             "status": self._status,
             "user": read(DATA / "user.json", "Glaxist"),
+            "avatar": _avatar_data_url(),
             "settings": settings,
             "version": LAUNCHER_VERSION,
         }
@@ -266,6 +313,28 @@ class Api:
     def offline_uuid(self, username):
         clean = (username or "Glaxist").strip() or "Glaxist"
         return offline_uuid_hex(clean)
+
+    def set_avatar(self, data_url):
+        if not data_url or "," not in data_url:
+            return ""
+        header, b64 = data_url.split(",", 1)
+        ext = "png"
+        if "jpeg" in header or "jpg" in header:
+            ext = "jpg"
+        elif "webp" in header:
+            ext = "webp"
+        for old in DATA.glob("avatar.*"):
+            old.unlink(missing_ok=True)
+        target = DATA / f"avatar.{ext}"
+        target.write_bytes(base64.b64decode(b64))
+        self._status = "Profile picture saved"
+        return _avatar_data_url()
+
+    def clear_avatar(self):
+        for old in DATA.glob("avatar.*"):
+            old.unlink(missing_ok=True)
+        self._status = "Profile picture removed"
+        return ""
 
     def versions(self, query, kind):
         q = (query or "").lower()
@@ -314,20 +383,35 @@ class Api:
         p = INST / Path(iid).name / "launcher.log"
         return p.read_text("utf-8", "replace")[-8000:] if p.exists() else "No log yet"
 
-    def explore_search(self, source, category, query):
+    def explore_search(self, source, category, query, index="relevance", game_version="", loader=""):
         q = (query or "").strip()
         if source == "modrinth":
-            params = {"limit": 24}
+            facet_groups = []
+            if category:
+                facet_groups.append([f"project_type:{category}"])
+            if game_version:
+                facet_groups.append([f"versions:{game_version}"])
+            if loader:
+                facet_groups.append([f"categories:{loader}"])
+            params = {"limit": 24, "index": index or "relevance"}
             if q:
                 params["query"] = q
-            if category:
-                params["facets"] = json.dumps([[f"project_type:{category}"]])
+            if facet_groups:
+                params["facets"] = json.dumps(facet_groups)
             data = get_json("https://api.modrinth.com/v2/search", params=params)
             results = []
             for hit in data.get("hits", []):
                 item_id = f"mr:{hit['project_id']}"
                 self._search_cache[item_id] = {"source": "modrinth", "project_id": hit["project_id"], "category": category}
-                results.append({"id": item_id, "title": hit["title"], "summary": hit.get("description", "")})
+                results.append({
+                    "id": item_id,
+                    "title": hit["title"],
+                    "author": hit.get("author", ""),
+                    "icon": hit.get("icon_url", ""),
+                    "downloads": hit.get("downloads", 0),
+                    "loaders": hit.get("display_categories", [])[:3],
+                    "summary": hit.get("description", ""),
+                })
             return results
         if source == "curseforge":
             settings = read(DATA / "settings.json", {})
@@ -345,9 +429,17 @@ class Api:
             for hit in data.get("data", []):
                 item_id = f"cf:{hit['id']}"
                 self._search_cache[item_id] = {"source": "curseforge", "mod_id": hit["id"], "category": category}
-                results.append({"id": item_id, "title": hit["name"], "summary": hit.get("summary", "")})
+                results.append({
+                    "id": item_id,
+                    "title": hit["name"],
+                    "author": "CurseForge",
+                    "icon": "",
+                    "downloads": hit.get("downloadCount", 0),
+                    "loaders": [category],
+                    "summary": hit.get("summary", ""),
+                })
             return results
-        return [{"id": "", "title": "Planet Minecraft", "summary": "Use Modrinth or CurseForge for direct installs; PMC browsing is view-only."}]
+        return [{"id": "", "title": "Planet Minecraft", "author": "PMC", "icon": "", "downloads": 0, "loaders": [], "summary": "Use Modrinth or CurseForge for direct installs."}]
 
     def explore_install(self, item_id, instance_id):
         meta = self._search_cache.get(item_id)
@@ -368,7 +460,7 @@ class Api:
             download(file_info["url"], target_dir / file_info["filename"], file_info.get("hashes", {}).get("sha1"))
             self._status = f"Installed {file_info['filename']}"
 
-    def servers(self):
+    def servers(self, force_refresh=False):
         sponsored = []
         community = []
         settings = read(DATA / "settings.json", {})
@@ -379,6 +471,7 @@ class Api:
                 community = remote.get("community") or remote.get("servers") or []
         except requests.RequestException:
             pass
+
         feed_url = settings.get("community_servers_url")
         if not community and feed_url:
             try:
@@ -386,16 +479,20 @@ class Api:
                 community = feed if isinstance(feed, list) else (feed.get("community") or feed.get("servers") or [])
             except requests.RequestException:
                 pass
+
         cache_file = CACHE / "cracked_servers.json"
         cached = read(cache_file, {})
         if not community:
-            if cached.get("items") and (time.time() - cached.get("ts", 0)) < 900:
+            fresh = (not force_refresh) and cached.get("items") and (time.time() - cached.get("ts", 0)) < 900
+            if fresh:
                 community = cached["items"]
             else:
                 scraped = _scrape_cracked_servers()
                 if scraped:
                     write(cache_file, {"ts": int(time.time()), "items": scraped})
                     community = scraped
+                elif cached.get("items"):
+                    community = cached["items"]
         return {"sponsored": sponsored, "community": community}
 
     def add_server(self, instance_id, name, ip):
@@ -457,5 +554,5 @@ class Api:
 if __name__ == "__main__":
     for d in (INST, CACHE, RUNTIMES, THEMES, SKINS):
         d.mkdir(parents=True, exist_ok=True)
-    webview.create_window("Glaxist", str(BUNDLE / "ui" / "index.html"), js_api=Api(), width=1160, height=760)
+    webview.create_window("Glaxist", str(BUNDLE / "ui" / "index.html"), js_api=Api(), width=1220, height=780)
     webview.start()
