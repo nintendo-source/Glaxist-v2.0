@@ -102,14 +102,13 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 
-    input, textarea, button {
+    input, button {
       font-family: inherit; font-size: 13px; color: var(--text);
       background: rgba(var(--input-rgb), var(--input-alpha));
       border: 1px solid var(--glass-border); border-radius: calc(var(--radius) - 5px);
       padding: var(--btn-pad-y) var(--btn-pad-x);
       transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
     }
-    textarea { width: 100%; min-height: 92px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
     input[type="color"] { padding: 2px; width: 48px; height: 34px; cursor: pointer; }
     button { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
     button:hover:not(:disabled) { border-color: var(--accent); }
@@ -118,9 +117,8 @@
     button.primary { background: color-mix(in srgb, var(--accent) 26%, rgba(var(--input-rgb), var(--input-alpha))); border-color: var(--accent); font-weight: 600; }
     button.ghost { background: rgba(var(--input-rgb), calc(var(--input-alpha) * 0.75)); }
     button.danger { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; background: rgba(248, 113, 113, 0.16); }
-    input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 
-    /* Custom glass dropdown (replaces ugly native OS select menus) */
     .g-select { position: relative; min-width: 128px; }
     .g-select-btn {
       width: 100%; justify-content: space-between; gap: 10px;
@@ -128,13 +126,11 @@
       border: 1px solid var(--glass-border); border-radius: calc(var(--radius) - 5px);
       padding: var(--btn-pad-y) var(--btn-pad-x); color: var(--text);
     }
-    .g-select.open .g-select-btn { border-color: var(--accent); }
     .g-select-menu {
       position: fixed; z-index: 120; min-width: 160px; max-height: 240px; overflow-y: auto;
       padding: 5px; border-radius: calc(var(--radius) - 4px);
-      background: rgba(var(--surface-rgb), 0.94); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--glass-border));
-      backdrop-filter: blur(18px); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-      display: none;
+      background: rgba(var(--surface-rgb), 0.95); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--glass-border));
+      backdrop-filter: blur(18px); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); display: none;
     }
     .g-select-menu.open { display: block; animation: panelIn 130ms ease forwards; }
     .g-select-item {
@@ -294,7 +290,7 @@
           <div class="grid" id="instances-grid"></div>
         </section>
 
-        <!-- MODRINTH-STYLE INSTANCE MANAGE -->
+        <!-- MANAGE -->
         <section class="tab-panel" id="tab-manage">
           <div class="mgr-hero">
             <div class="row" style="gap:14px;">
@@ -353,7 +349,7 @@
           </div>
         </section>
 
-        <!-- EXPLORE -->
+        <!-- EXPLORE (Modrinth-first, no source dropdown) -->
         <section class="tab-panel" id="tab-explore">
           <div style="display:grid;grid-template-columns:1fr 240px;gap:14px;align-items:start;">
             <div>
@@ -361,14 +357,12 @@
                 <div class="row" id="explore-pills" style="margin-bottom:10px;">
                   <button class="primary" data-cat="modpack" onclick="pickCategory('modpack')">Modpacks</button>
                   <button data-cat="mod" onclick="pickCategory('mod')">Mods</button>
-                  <button data-cat="map" onclick="pickCategory('map')">Maps</button>
                   <button data-cat="resourcepack" onclick="pickCategory('resourcepack')">Resource Packs</button>
                   <button data-cat="datapack" onclick="pickCategory('datapack')">Data Packs</button>
                   <button data-cat="shader" onclick="pickCategory('shader')">Shaders</button>
                 </div>
                 <div class="row">
-                  <input id="explore-q" placeholder="Search projects, shaders, or maps..." style="flex:1;min-width:190px;" onkeydown="if(event.key==='Enter')exploreSearch()">
-                  <div class="g-select" id="sel-explore-source" data-value="modrinth"></div>
+                  <input id="explore-q" placeholder="Search Modrinth mods, modpacks, shaders..." style="flex:1;min-width:190px;" onkeydown="if(event.key==='Enter')exploreSearch()">
                   <div class="g-select" id="sel-explore-target" data-value=""></div>
                   <button class="primary" onclick="exploreSearch()">Search</button>
                 </div>
@@ -384,15 +378,16 @@
           </div>
         </section>
 
-        <!-- SERVERS -->
+        <!-- SERVERS (Paginated + custom IP check + Load more) -->
         <section class="tab-panel" id="tab-servers">
           <div class="card">
             <div class="row" style="justify-content:space-between;">
-              <div class="row">
-                <input id="server-q" placeholder="Filter cracked servers..." oninput="renderServers()">
+              <div class="row" style="flex:1;min-width:240px;">
+                <input id="server-q" placeholder="Search servers or paste any IP:port..." style="flex:1;min-width:180px;" onkeydown="if(event.key==='Enter')searchServersLive()">
                 <div class="g-select" id="sel-server-target" data-value=""></div>
+                <button class="ghost" onclick="pingCustomServer()">Check IP</button>
               </div>
-              <button class="primary" onclick="loadServers(true)">Refresh live list</button>
+              <button class="primary" onclick="loadServers(true, 1)">Refresh live list</button>
             </div>
           </div>
           <div class="card">
@@ -400,8 +395,14 @@
             <div class="grid" id="servers-sponsored"></div>
           </div>
           <div class="card">
-            <strong style="display:block;margin-bottom:10px;">Live Cracked Servers</strong>
+            <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+              <strong>Live Cracked Servers</strong>
+              <span id="server-count" style="font-size:12px;color:var(--muted);">0 loaded</span>
+            </div>
             <div class="grid" id="servers-community"></div>
+            <div class="row" style="justify-content:center;margin-top:14px;">
+              <button class="primary" id="btn-load-more-servers" onclick="loadMoreServers()">Load more servers</button>
+            </div>
           </div>
         </section>
 
@@ -452,9 +453,8 @@
               </div>
             </div>
             <div class="card">
-              <h3 style="margin-top:0;">Integrations &amp; Account</h3>
-              <div class="field"><label>CurseForge API Key (optional)</label><input id="cf-key" type="password" placeholder="Leave blank to use Modrinth"></div>
-              <div class="row"><button class="primary" onclick="saveGeneral()">Save integrations</button><button class="ghost" onclick="clearAvatar()">Remove avatar</button></div>
+              <h3 style="margin-top:0;">Account</h3>
+              <button class="ghost" onclick="clearAvatar()">Remove avatar</button>
             </div>
           </div>
 
@@ -490,35 +490,27 @@
             </div>
           </div>
 
+          <!-- READ-ONLY GITHUB NEWS FEED -->
           <div class="settings-pane" id="spane-community">
             <div class="settings-discord-footer" style="margin-bottom:14px;">
               <div class="settings-discord-meta">
                 <div class="settings-discord-badge">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0A13.7 13.7 0 0 0 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.6.2 18.2a20 20 0 0 0 6.1 3.1 14.8 14.8 0 0 0 1.3-2.1 12.9 12.9 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a20 20 0 0 0 6.1-3.1c.5-5.3-.8-9.8-3.5-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Zm8 0c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Z"/></svg>
                 </div>
-                <div><div style="font-weight:700;">Glaxist Community Discord</div><div style="font-size:12px;color:var(--muted);" id="settings-discord-url">discord.gg/v4hBkPauQ2</div></div>
+                <div>
+                  <div style="font-weight:700;">Glaxist Community Discord</div>
+                  <div style="font-size:12px;color:var(--muted);" id="settings-discord-url">discord.gg/v4hBkPauQ2</div>
+                </div>
               </div>
               <button type="button" class="discord-pill" onclick="openDiscord()">Join Discord</button>
             </div>
 
             <div class="card">
-              <h3 style="margin-top:0;">GitHub News Feed</h3>
-              <div class="field">
-                <label>Raw GitHub JSON URL (e.g. https://raw.githubusercontent.com/&lt;user&gt;/&lt;repo&gt;/main/news.json)</label>
-                <div class="row">
-                  <input id="gh-news-url" placeholder="https://raw.githubusercontent.com/..." style="flex:1;">
-                  <button class="primary" onclick="saveAndFetchNews()">Fetch news</button>
-                </div>
+              <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+                <h3 style="margin:0;">Latest News &amp; Updates</h3>
+                <button type="button" class="ghost" onclick="loadCommunityNews()">Refresh</button>
               </div>
-              <div id="gh-news-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
-              <details>
-                <summary style="cursor:pointer;color:var(--muted);font-size:12px;">Publish helper: draft a news entry to commit to GitHub</summary>
-                <div class="row" style="margin-top:10px;">
-                  <input id="news-title" placeholder="Update title" style="flex:1;">
-                  <button class="ghost" onclick="buildNewsDraft()">Generate JSON</button>
-                </div>
-                <textarea id="news-draft" style="margin-top:8px;" placeholder='[{"title":"v1.2 Live","date":"2026-12-26","body":"Added map installer"}]'></textarea>
-              </details>
+              <div id="gh-news-list" style="display:flex;flex-direction:column;gap:10px;"></div>
             </div>
           </div>
         </section>
@@ -528,6 +520,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.0.1/bundles/skinview3d.bundle.min.js"></script>
   <script>
+    const NEWS_FEED_URL = 'https://raw.githubusercontent.com/nintendo-source/Glaxist/main/news.json';
     const TABS = [
       { id: 'instances', label: 'Instances', path: 'M4 6h7v7H4zm9 0h7v7h-7zM4 15h7v5H4zm9 0h7v5h-7z' },
       { id: 'explore',   label: 'Explore',   path: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm10 16-4.35-4.35' },
@@ -544,9 +537,9 @@
     let discordUrl = 'https://discord.gg/v4hBkPauQ2';
     let customIcons = JSON.parse(localStorage.getItem('glaxist_icons') || '{}');
     let serversCache = { sponsored: [], community: [] };
+    let serverPage = 1, hasMoreServers = true;
     let skinDataUrl = '', skinViewer = null, bgDataUrl = '', toastTimer = null;
 
-    /* Custom Glass Select Registry */
     const selectStore = new Map();
     let activeSelectId = null;
 
@@ -578,7 +571,7 @@
           setSelectOptions(id, entry.options, opt.value);
           menu.classList.remove('open');
           if (id === 'sel-kind') searchVersions();
-          if (id === 'sel-explore-source' || id === 'sel-explore-loader') exploreSearch();
+          if (id === 'sel-explore-loader') exploreSearch();
           if (id === 'sel-skin-model') rebuild3dViewer();
         };
         menu.appendChild(b);
@@ -642,12 +635,14 @@
       const meta = TABS.find(t => t.id === id);
       $('page-title').textContent = id === 'manage' ? (activeInstance ? `Manage · ${activeInstance.name}` : 'Manage Instance') : (meta ? meta.label : id);
       if (id === 'explore' && !$('explore-results').children.length) exploreSearch();
-      if (id === 'servers' && !serversCache.community.length && !serversCache.sponsored.length) loadServers(false);
+      if (id === 'servers' && !serversCache.community.length && !serversCache.sponsored.length) loadServers(false, 1);
+      if (id === 'settings') loadCommunityNews();
     }
 
     function switchSettingsPane(pane) {
       document.querySelectorAll('#settings-subtabs .subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.spane === pane));
       document.querySelectorAll('.settings-pane').forEach(p => { p.classList.remove('active'); if (p.id === 'spane-' + pane) { void p.offsetWidth; p.classList.add('active'); } });
+      if (pane === 'community') loadCommunityNews();
     }
 
     function openDiscord() { if (hasApi() && pywebview.api.open_discord) pywebview.api.open_discord(); else window.open(discordUrl, '_blank', 'noopener'); }
@@ -751,33 +746,23 @@
       } catch (_) {}
     }
 
-    async function saveAndFetchNews() {
-      const url = $('gh-news-url').value.trim();
-      localStorage.setItem('glaxist_news_url', url);
-      const box = $('gh-news-list');
-      if (!url) { box.innerHTML = '<div style="color:var(--muted);font-size:12px;">Paste a raw GitHub JSON URL to load community news.</div>'; return; }
-      box.innerHTML = '<div style="color:var(--muted);font-size:12px;">Fetching from GitHub...</div>';
+    async function loadCommunityNews() {
+      const box = $('gh-news-list'); if (!box) return;
+      box.innerHTML = '<div style="color:var(--muted);font-size:12px;">Loading latest news...</div>';
       try {
-        const r = await fetch(url, { cache: 'no-store' });
-        const items = await r.json();
+        const res = await fetch(NEWS_FEED_URL + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const items = await res.json();
         box.innerHTML = '';
-        for (const n of (Array.isArray(items) ? items : [])) {
+        if (!Array.isArray(items) || !items.length) { box.innerHTML = '<div style="color:var(--muted);font-size:12px;">No announcements posted yet.</div>'; return; }
+        for (const n of items) {
           const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
-          card.innerHTML = `<div style="font-weight:700;">${n.title || 'Update'} <span style="font-size:11px;color:var(--muted);">${n.date || ''}</span></div><div style="font-size:13px;color:var(--muted);margin-top:4px;">${n.body || ''}</div>`;
+          card.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;"><strong>${n.title || 'Update'}</strong><span style="font-size:11px;color:var(--muted);">${n.date || ''}</span></div><div style="font-size:13px;color:var(--muted);margin-top:6px;">${n.body || ''}</div>`;
           box.appendChild(card);
         }
-        notify('GitHub news loaded');
-      } catch (e) { box.innerHTML = `<div style="color:#fca5a5;font-size:12px;">Failed to load news: ${e.message || e}</div>`; }
-    }
-
-    function buildNewsDraft() {
-      const title = ($('news-title').value || 'Launcher Update').trim();
-      let arr = [];
-      try { arr = JSON.parse($('news-draft').value || '[]'); if (!Array.isArray(arr)) arr = []; } catch (_) { arr = []; }
-      arr.unshift({ title, date: new Date().toISOString().slice(0, 10), body: 'Posted from Glaxist Community tab.' });
-      $('news-draft').value = JSON.stringify(arr, null, 2);
-      navigator.clipboard?.writeText($('news-draft').value);
-      notify('News JSON drafted & copied');
+      } catch (e) {
+        box.innerHTML = `<div style="color:#fca5a5;font-size:12px;">Could not load news (${e.message}). Add <code>news.json</code> to your GitHub repo root.</div>`;
+      }
     }
 
     async function updateOfflineUuidPreview() { const name = ($('user').value || 'Glaxist').trim() || 'Glaxist'; if (hasApi() && pywebview.api.offline_uuid) $('uuid-preview').textContent = 'UUID: ' + await pywebview.api.offline_uuid(name); }
@@ -866,11 +851,10 @@
     function fmtDownloads(n) { return !n ? '0' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
 
     async function exploreSearch() {
-      const box = $('explore-results'); box.innerHTML = '<div class="card" style="margin:0;">Loading projects...</div>';
+      const box = $('explore-results'); box.innerHTML = '<div class="card" style="margin:0;">Loading Modrinth projects...</div>';
       try {
-        const backendCat = exploreCategory === 'map' ? 'datapack' : exploreCategory;
         const res = hasApi() && pywebview.api.explore_search
-          ? await pywebview.api.explore_search(getSelectValue('sel-explore-source'), backendCat, $('explore-q').value, getSelectValue('sel-explore-sort'), $('explore-ver').value.trim(), getSelectValue('sel-explore-loader'))
+          ? await pywebview.api.explore_search('modrinth', exploreCategory, $('explore-q').value, getSelectValue('sel-explore-sort'), $('explore-ver').value.trim(), getSelectValue('sel-explore-loader'))
           : [];
         box.innerHTML = '';
         if (!res || !res.length) { box.innerHTML = '<div class="card" style="margin:0;">No projects found.</div>'; return; }
@@ -889,16 +873,60 @@
       } catch (e) { box.innerHTML = `<div class="card" style="margin:0;">Search error: ${e.message || e}</div>`; }
     }
 
-    async function loadServers(forceRefresh = false) { $('servers-community').innerHTML = '<div class="card" style="margin:0;">Loading servers...</div>'; try { if (hasApi() && pywebview.api.servers) serversCache = await pywebview.api.servers(forceRefresh); } catch (_) {} renderServers(); }
+    async function loadServers(forceRefresh = false, page = 1) {
+      if (page === 1) { $('servers-community').innerHTML = '<div class="card" style="margin:0;">Loading servers...</div>'; serversCache = { sponsored: [], community: [] }; serverPage = 1; hasMoreServers = true; }
+      const q = ($('server-q').value || '').trim();
+      try {
+        if (hasApi() && pywebview.api.servers) {
+          const data = await pywebview.api.servers(forceRefresh, page, q);
+          serversCache.sponsored = data.sponsored || serversCache.sponsored || [];
+          const incoming = data.community || data.servers || [];
+          if (page === 1) serversCache.community = incoming;
+          else {
+            const seen = new Set(serversCache.community.map(s => (s.ip || s.name || '').toLowerCase()));
+            for (const s of incoming) { const k = (s.ip || s.name || '').toLowerCase(); if (!seen.has(k)) { seen.add(k); serversCache.community.push(s); } }
+          }
+          hasMoreServers = data.has_more !== undefined ? !!data.has_more : incoming.length >= 20;
+          serverPage = page;
+        }
+      } catch (_) {}
+      renderServers();
+    }
+
+    async function loadMoreServers() {
+      const btn = $('btn-load-more-servers'); btn.disabled = true; btn.textContent = 'Loading...';
+      await loadServers(false, serverPage + 1);
+      btn.disabled = !hasMoreServers; btn.textContent = hasMoreServers ? 'Load more servers' : 'No more pages';
+    }
+
+    async function searchServersLive() { await loadServers(false, 1); }
+
+    async function pingCustomServer() {
+      const raw = ($('server-q').value || '').trim();
+      if (!raw) { notify('Enter a server IP or host first'); return; }
+      try {
+        const res = await fetch(`https://api.mcsrvstat.us/3/${encodeURIComponent(raw)}`);
+        const d = await res.json();
+        const entry = {
+          name: d.hostname || raw, ip: raw, version: d.version || 'Unknown',
+          players: d.players ? `${d.players.online}/${d.players.max}` : 'Offline',
+          mode: d.online ? 'Online' : 'Offline', icon: `https://api.mcsrvstat.us/icon/${encodeURIComponent(raw)}`
+        };
+        serversCache.community.unshift(entry);
+        renderServers();
+        notify(d.online ? `Checked ${raw} (${entry.players})` : `${raw} looks offline`);
+      } catch (_) { notify('Could not reach status API'); }
+    }
 
     function renderServers() {
-      const q = ($('server-q').value || '').toLowerCase(); const filterFn = s => !q || JSON.stringify(s).toLowerCase().includes(q);
+      const q = ($('server-q').value || '').toLowerCase();
+      const filterFn = s => !q || JSON.stringify(s).toLowerCase().includes(q);
       const draw = (targetId, list, sponsored, emptyMsg) => {
         const box = $(targetId); box.innerHTML = ''; const items = (list || []).filter(filterFn);
         if (!items.length) { box.innerHTML = `<div class="card" style="margin:0;color:var(--muted);">${emptyMsg}</div>`; return; }
         for (const s of items) {
           const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
-          const host = (s.ip || '').split(':')[0]; const fallbackIcon = host ? `https://api.mcstatus.io/v2/icon/${host}` : '';
+          const host = (s.ip || '').split(':')[0]; const fallbackIcon = host ? `https://api.mcsrvstat.us/icon/${encodeURIComponent(host)}` : '';
           const meta = [s.ip, s.version, s.players ? `${s.players} online` : '', s.mode || 'Cracked'].filter(Boolean).join(' · ');
           card.innerHTML = `<div class="row" style="gap:10px;margin-bottom:10px;"><img class="srv-logo" src="${s.icon || fallbackIcon}" alt="" onerror="if(this.dataset.fb){this.style.display='none'}else{this.dataset.fb='1';this.src='${fallbackIcon}'}"><div style="min-width:0;flex:1;"><div class="row" style="justify-content:space-between;"><strong>${s.name}</strong>${sponsored ? '<span class="badge">Sponsored</span>' : ''}</div><div style="font-size:12px;color:var(--muted);">${meta}</div></div></div><div class="row"></div>`;
           const row = card.querySelector('.row:last-child');
@@ -908,7 +936,9 @@
         }
       };
       draw('servers-sponsored', serversCache.sponsored, true, 'No sponsored servers configured.');
-      draw('servers-community', serversCache.community || serversCache.servers || [], false, 'No servers returned yet.');
+      draw('servers-community', serversCache.community, false, 'No servers returned yet. Try Check IP or Refresh live list.');
+      if ($('server-count')) $('server-count').textContent = `${serversCache.community.length} loaded`;
+      if ($('btn-load-more-servers')) { $('btn-load-more-servers').disabled = !hasMoreServers; $('btn-load-more-servers').textContent = hasMoreServers ? 'Load more servers' : 'No more pages'; }
     }
 
     function pickUploadFile() { pickFileNative('mc_asset', async res => { if (!res.path) return; const name = res.path.split(/[\\/]/).pop(); $('upload-file-label').textContent = name; if (hasApi() && pywebview.api.upload_file) { await pywebview.api.upload_file(getSelectValue('sel-upload-target'), getSelectValue('sel-upload-type'), res.path); notify(`Imported ${name}`); } }); }
@@ -921,7 +951,7 @@
       else { $('skin-canvas').style.display = 'none'; $('skin-img').style.display = 'block'; $('skin-img').src = skinDataUrl; }
     }
     async function injectSkin() { if (!skinDataUrl) return; if (hasApi() && pywebview.api.inject_skin) await pywebview.api.inject_skin(getSelectValue('sel-skin-target'), skinDataUrl, getSelectValue('sel-skin-model')); notify('Skin injected'); }
-    async function saveGeneral() { const cfg = { ram_mb: Number($('ram-mb').value || 4096), curseforge_key: $('cf-key').value.trim() }; if (hasApi() && pywebview.api.save_settings) await pywebview.api.save_settings(cfg); notify('Settings saved'); }
+    async function saveGeneral() { const cfg = { ram_mb: Number($('ram-mb').value || 4096) }; if (hasApi() && pywebview.api.save_settings) await pywebview.api.save_settings(cfg); notify('Settings saved'); }
     async function checkUpdate() { if (hasApi() && pywebview.api.check_update) notify(await pywebview.api.check_update()); }
 
     const dz = $('dropzone');
@@ -931,7 +961,6 @@
 
     setSelectOptions('sel-kind', [{value:'release',label:'release'},{value:'snapshot',label:'snapshot'},{value:'old_beta',label:'old_beta'},{value:'old_alpha',label:'old_alpha'}], 'release');
     setSelectOptions('sel-loader', [{value:'vanilla',label:'vanilla'},{value:'fabric',label:'fabric'},{value:'quilt',label:'quilt'},{value:'forge',label:'forge'},{value:'neoforge',label:'neoforge'}], 'vanilla');
-    setSelectOptions('sel-explore-source', [{value:'modrinth',label:'Modrinth'},{value:'curseforge',label:'CurseForge'},{value:'pmc',label:'Planet Minecraft'}], 'modrinth');
     setSelectOptions('sel-explore-sort', [{value:'relevance',label:'Relevance'},{value:'downloads',label:'Downloads'},{value:'newest',label:'Newest'},{value:'updated',label:'Recently updated'}], 'relevance');
     setSelectOptions('sel-explore-loader', [{value:'',label:'Any'},{value:'fabric',label:'Fabric'},{value:'neoforge',label:'NeoForge'},{value:'forge',label:'Forge'},{value:'quilt',label:'Quilt'}], '');
     setSelectOptions('sel-upload-type', [{value:'mods',label:'Mods (.jar)'},{value:'saves',label:'Maps (.zip)'},{value:'resourcepacks',label:'Resource Packs'},{value:'shaderpacks',label:'Shaders'},{value:'datapacks',label:'Data Packs'},{value:'modpacks',label:'Modpacks'}], 'mods');
@@ -939,13 +968,11 @@
 
     $('ico-update').innerHTML = svgIcon('M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6');
     $('user').addEventListener('input', () => { $('user').dataset.dirty = '1'; setAvatarView(localStorage.getItem('glaxist_avatar') || ''); updateOfflineUuidPreview(); });
-    $('gh-news-url').value = localStorage.getItem('glaxist_news_url') || '';
 
-    renderNav(); loadSavedTheme(); setAvatarView(localStorage.getItem('glaxist_avatar') || '');
-    if ($('gh-news-url').value) saveAndFetchNews();
+    renderNav(); loadSavedTheme(); setAvatarView(localStorage.getItem('glaxist_avatar') || ''); loadCommunityNews();
 
     addEventListener('pywebviewready', async () => {
-      await refreshState(); await searchVersions(); exploreSearch(); loadServers(false);
+      await refreshState(); await searchVersions(); exploreSearch(); loadServers(false, 1); loadCommunityNews();
       setInterval(async () => { if (hasApi() && pywebview.api.state) { const s = await pywebview.api.state(); if (s.status) $('status').textContent = s.status; } }, 1500);
     });
   </script>
