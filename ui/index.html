@@ -349,7 +349,7 @@
           </div>
         </section>
 
-        <!-- EXPLORE (Modrinth-first, no source dropdown) -->
+        <!-- EXPLORE -->
         <section class="tab-panel" id="tab-explore">
           <div style="display:grid;grid-template-columns:1fr 240px;gap:14px;align-items:start;">
             <div>
@@ -378,12 +378,12 @@
           </div>
         </section>
 
-        <!-- SERVERS (Paginated + custom IP check + Load more) -->
+        <!-- SERVERS -->
         <section class="tab-panel" id="tab-servers">
           <div class="card">
             <div class="row" style="justify-content:space-between;">
               <div class="row" style="flex:1;min-width:240px;">
-                <input id="server-q" placeholder="Search servers or paste any IP:port..." style="flex:1;min-width:180px;" onkeydown="if(event.key==='Enter')searchServersLive()">
+                <input id="server-q" placeholder="Search servers or paste any IP:port..." style="flex:1;min-width:180px;" oninput="renderServers()" onkeydown="if(event.key==='Enter')pingCustomServer()">
                 <div class="g-select" id="sel-server-target" data-value=""></div>
                 <button class="ghost" onclick="pingCustomServer()">Check IP</button>
               </div>
@@ -401,7 +401,7 @@
             </div>
             <div class="grid" id="servers-community"></div>
             <div class="row" style="justify-content:center;margin-top:14px;">
-              <button class="primary" id="btn-load-more-servers" onclick="loadMoreServers()">Load more servers</button>
+              <button class="primary" id="btn-load-more-servers" onclick="loadMoreServers()" disabled>No more pages</button>
             </div>
           </div>
         </section>
@@ -520,7 +520,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.0.1/bundles/skinview3d.bundle.min.js"></script>
   <script>
-    const NEWS_FEED_URL = 'https://raw.githubusercontent.com/nintendo-source/Glaxist/main/news.json';
+    const NEWS_FEED_URL = 'https://raw.githubusercontent.com/nintendo-source/Glaxist-v2.0/main/news.json';
+    const SERVERS_FEED_URL = 'https://raw.githubusercontent.com/nintendo-source/Glaxist-v2.0/main/docs/servers.json';
     const TABS = [
       { id: 'instances', label: 'Instances', path: 'M4 6h7v7H4zm9 0h7v7h-7zM4 15h7v5H4zm9 0h7v5h-7z' },
       { id: 'explore',   label: 'Explore',   path: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm10 16-4.35-4.35' },
@@ -537,7 +538,7 @@
     let discordUrl = 'https://discord.gg/v4hBkPauQ2';
     let customIcons = JSON.parse(localStorage.getItem('glaxist_icons') || '{}');
     let serversCache = { sponsored: [], community: [] };
-    let serverPage = 1, hasMoreServers = true;
+    let serverPage = 1, hasMoreServers = false;
     let skinDataUrl = '', skinViewer = null, bgDataUrl = '', toastTimer = null;
 
     const selectStore = new Map();
@@ -761,7 +762,7 @@
           box.appendChild(card);
         }
       } catch (e) {
-        box.innerHTML = `<div style="color:#fca5a5;font-size:12px;">Could not load news (${e.message}). Add <code>news.json</code> to your GitHub repo root.</div>`;
+        box.innerHTML = `<div style="color:#fca5a5;font-size:12px;">Could not load news (${e.message}). Add <code>news.json</code> to your Glaxist-v2.0 repo root.</div>`;
       }
     }
 
@@ -874,32 +875,38 @@
     }
 
     async function loadServers(forceRefresh = false, page = 1) {
-      if (page === 1) { $('servers-community').innerHTML = '<div class="card" style="margin:0;">Loading servers...</div>'; serversCache = { sponsored: [], community: [] }; serverPage = 1; hasMoreServers = true; }
-      const q = ($('server-q').value || '').trim();
+      if (page === 1) {
+        $('servers-community').innerHTML = '<div class="card" style="margin:0;">Loading servers...</div>';
+        serversCache = { sponsored: [], community: [] };
+        serverPage = 1;
+        hasMoreServers = false;
+      }
       try {
+        let data = null;
         if (hasApi() && pywebview.api.servers) {
-          const data = await pywebview.api.servers(forceRefresh, page, q);
-          serversCache.sponsored = data.sponsored || serversCache.sponsored || [];
-          const incoming = data.community || data.servers || [];
-          if (page === 1) serversCache.community = incoming;
-          else {
-            const seen = new Set(serversCache.community.map(s => (s.ip || s.name || '').toLowerCase()));
-            for (const s of incoming) { const k = (s.ip || s.name || '').toLowerCase(); if (!seen.has(k)) { seen.add(k); serversCache.community.push(s); } }
-          }
-          hasMoreServers = data.has_more !== undefined ? !!data.has_more : incoming.length >= 20;
+          data = await pywebview.api.servers(forceRefresh);
+        }
+        const hasAny = data && ((data.community && data.community.length) || (data.servers && data.servers.length) || (data.sponsored && data.sponsored.length));
+        if (!hasAny) {
+          const r = await fetch(SERVERS_FEED_URL + '?t=' + Date.now(), { cache: 'no-store' });
+          if (r.ok) data = await r.json();
+        }
+        if (data) {
+          serversCache.sponsored = data.sponsored || [];
+          serversCache.community = data.community || data.servers || [];
+          hasMoreServers = !!data.has_more;
           serverPage = page;
         }
-      } catch (_) {}
+      } catch (e) {
+        console.error('Server load failed:', e);
+      }
       renderServers();
     }
 
     async function loadMoreServers() {
       const btn = $('btn-load-more-servers'); btn.disabled = true; btn.textContent = 'Loading...';
       await loadServers(false, serverPage + 1);
-      btn.disabled = !hasMoreServers; btn.textContent = hasMoreServers ? 'Load more servers' : 'No more pages';
     }
-
-    async function searchServersLive() { await loadServers(false, 1); }
 
     async function pingCustomServer() {
       const raw = ($('server-q').value || '').trim();
@@ -912,6 +919,7 @@
           players: d.players ? `${d.players.online}/${d.players.max}` : 'Offline',
           mode: d.online ? 'Online' : 'Offline', icon: `https://api.mcsrvstat.us/icon/${encodeURIComponent(raw)}`
         };
+        serversCache.community = serversCache.community.filter(s => (s.ip || '').toLowerCase() !== raw.toLowerCase());
         serversCache.community.unshift(entry);
         renderServers();
         notify(d.online ? `Checked ${raw} (${entry.players})` : `${raw} looks offline`);
