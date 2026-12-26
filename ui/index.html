@@ -10,9 +10,9 @@
       --bg-glow: #2a1b55;
       --accent: #1bd96a;
       --accent-2: #22d3ee;
-      --glass: rgba(255, 255, 255, 0.06);
-      --glass-border: rgba(255, 255, 255, 0.15);
-      --glass-blur: 16px;
+      --glass: rgba(14, 17, 29, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-blur: 14px;
       --text: #eef0ff;
       --muted: #9aa2c7;
       --radius: 14px;
@@ -28,40 +28,48 @@
       font-family: var(--font-ui);
       font-size: 14px;
       color: var(--text);
+      background-color: var(--bg-base);
+    }
+
+    #bg-layer, #bg-media {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; transform: translateZ(0);
+    }
+    #bg-layer {
+      z-index: -2;
       background:
         radial-gradient(circle at 82% 8%, color-mix(in srgb, var(--bg-glow) 75%, transparent), transparent 55%),
         radial-gradient(circle at 12% 92%, color-mix(in srgb, var(--accent-2) 20%, transparent), transparent 50%),
         var(--bg-base);
-      background-size: cover;
-      background-position: center;
+      background-size: cover; background-position: center; background-repeat: no-repeat;
     }
+    #bg-media { z-index: -1; object-fit: cover; display: none; }
 
-    #bg-media { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; display: none; }
-    .app { display: grid; grid-template-columns: 236px 1fr; height: 100vh; }
+    .app { display: grid; grid-template-columns: 232px 1fr; height: 100vh; position: relative; }
 
     .sidebar {
       display: flex; flex-direction: column; gap: 6px; padding: 16px 12px;
       background: var(--glass); backdrop-filter: blur(var(--glass-blur));
       border-right: 1px solid var(--glass-border);
     }
-
     .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; font-weight: 700; letter-spacing: 0.05em; font-size: 16px; }
     .brand svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
 
     .nav-btn {
       display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px;
       border-radius: calc(var(--radius) - 4px); border: 1px solid transparent;
-      background: transparent; color: var(--muted); text-align: left; cursor: pointer; transition: 0.15s ease;
+      background: transparent; color: var(--muted); text-align: left; cursor: pointer;
+      transition: background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1), color 180ms ease, border-color 180ms ease, transform 140ms ease;
+      will-change: transform;
     }
-    .nav-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
-    .nav-btn.active { color: var(--text); background: rgba(255, 255, 255, 0.11); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
-
+    .nav-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.07); transform: translateX(2px); }
+    .nav-btn.active { color: var(--text); background: rgba(255, 255, 255, 0.12); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
     .nav-icon { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
     .nav-icon svg, .nav-icon img { width: 18px; height: 18px; object-fit: contain; }
 
     .profile-box {
       margin-top: auto; padding: 10px; border-radius: var(--radius);
-      background: rgba(0, 0, 0, 0.28); border: 1px solid var(--glass-border);
+      background: rgba(0, 0, 0, 0.32); border: 1px solid var(--glass-border);
       display: flex; flex-direction: column; gap: 8px;
     }
     .profile-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -70,7 +78,7 @@
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       padding: 12px 22px; border-bottom: 1px solid var(--glass-border);
-      background: rgba(7, 8, 14, 0.38); backdrop-filter: blur(var(--glass-blur));
+      background: rgba(7, 8, 14, 0.55); backdrop-filter: blur(var(--glass-blur));
     }
     .page-title { margin: 0; font-size: 18px; font-weight: 600; }
 
@@ -79,144 +87,117 @@
       border-radius: 999px; border: 1px solid var(--glass-border);
       background: rgba(255, 255, 255, 0.05); font-size: 12px; color: var(--muted);
     }
-
     .discord-pill {
       display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px;
       border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.36);
       background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(12px);
-      color: #ffffff; font-weight: 600; text-decoration: none; cursor: pointer;
-      transition: 0.15s ease;
+      color: #ffffff; font-weight: 600; cursor: pointer;
+      transition: background-color 180ms ease, border-color 180ms ease, transform 140ms ease;
     }
-    .discord-pill:hover { background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.65); }
+    .discord-pill:hover { background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.65); transform: translateY(-1px); }
 
-    .content { flex: 1; overflow-y: auto; padding: 20px 22px 36px; }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .content { flex: 1; overflow-y: auto; padding: 20px 22px 44px; scroll-behavior: smooth; }
+    .tab-panel { display: none; opacity: 0; transform: translateY(8px); }
+    .tab-panel.active {
+      display: block;
+      animation: panelIn 220ms cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+    }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
 
     .card {
       background: var(--glass); border: 1px solid var(--glass-border);
-      backdrop-filter: blur(var(--glass-blur)); border-radius: var(--radius);
-      padding: 16px; margin-bottom: 14px;
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      transition: border-color 180ms ease, transform 180ms ease;
     }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 
     input, select, button {
       font-family: inherit; font-size: 13px; color: var(--text);
-      background: rgba(15, 18, 34, 0.8); border: 1px solid var(--glass-border);
+      background: rgba(12, 15, 26, 0.86); border: 1px solid var(--glass-border);
       border-radius: calc(var(--radius) - 5px); padding: var(--btn-pad-y) var(--btn-pad-x);
+      transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
     }
     input[type="color"] { padding: 2px; width: 48px; height: 34px; cursor: pointer; }
-    button { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: 0.14s ease; }
-    button:hover { border-color: var(--accent); }
-    button.primary { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: var(--accent); font-weight: 600; }
+    button { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary { background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: var(--accent); font-weight: 600; }
     button.ghost { background: rgba(255, 255, 255, 0.06); }
+    button.danger { border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; background: rgba(248, 113, 113, 0.09); }
 
-    /* Modrinth-inspired controls */
-    input[type="number"] {
-      -moz-appearance: textfield;
-      appearance: textfield;
-      background: rgba(10, 13, 22, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-variant-numeric: tabular-nums;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
+    input[type="number"] { -moz-appearance: textfield; appearance: textfield; font-variant-numeric: tabular-nums; }
     input[type="number"]::-webkit-outer-spin-button,
-    input[type="number"]::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    input[type="number"]:focus,
-    input[type="password"]:focus,
-    input[type="text"]:focus,
-    select:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-    }
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 
-    .slider-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
+    /* Modrinth-style Instance Manage View */
+    .mgr-hero {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 18px; border-radius: var(--radius);
+      background: linear-gradient(135deg, rgba(27, 217, 106, 0.12), rgba(14, 17, 29, 0.85));
+      border: 1px solid var(--glass-border); margin-bottom: 14px;
     }
-    .slider-box {
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(10, 13, 22, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-    .slider-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-    .slider-val {
-      color: var(--text);
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
+    .mgr-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .mgr-subtab.active { background: rgba(255, 255, 255, 0.14); border-color: var(--accent); color: #fff; font-weight: 600; }
 
+    .content-table { width: 100%; border-collapse: collapse; }
+    .content-table th, .content-table td {
+      padding: 10px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left; vertical-align: middle;
+    }
+    .content-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .content-table tr:hover td { background: rgba(255, 255, 255, 0.03); }
+
+    .switch {
+      position: relative; display: inline-block; width: 42px; height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute; inset: 0; cursor: pointer; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.22);
+      transition: background-color 180ms ease;
+    }
+    .switch-slider::before {
+      content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px;
+      border-radius: 999px; background: #fff; transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .switch input:checked + .switch-slider { background: var(--accent); border-color: var(--accent); }
+    .switch input:checked + .switch-slider::before { transform: translateX(18px); }
+
+    /* Modrinth sliders & settings */
+    .slider-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .slider-box { padding: 10px 12px; border-radius: 10px; background: rgba(10, 13, 22, 0.65); border: 1px solid rgba(255, 255, 255, 0.12); }
+    .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .slider-val { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
     input[type="range"].mr-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      border: none;
-      padding: 0;
-      cursor: pointer;
-      background: linear-gradient(
-        to right,
-        var(--accent) 0%,
-        var(--accent) var(--pct, 50%),
-        rgba(255, 255, 255, 0.16) var(--pct, 50%),
-        rgba(255, 255, 255, 0.16) 100%
-      );
+      -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px;
+      border: none; padding: 0; cursor: pointer;
+      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), rgba(255,255,255,0.16) var(--pct, 50%), rgba(255,255,255,0.16) 100%);
     }
     input[type="range"].mr-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 16px;
-      height: 16px;
-      border-radius: 999px;
-      background: #ffffff;
-      border: 2px solid var(--accent);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-      transition: transform 0.12s ease;
+      -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 999px;
+      background: #fff; border: 2px solid var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.45);
     }
-    input[type="range"].mr-slider::-webkit-slider-thumb:hover { transform: scale(1.12); }
 
     .settings-stack { display: flex; flex-direction: column; gap: 14px; }
-    .settings-section-head {
-      display: flex; align-items: baseline; justify-content: space-between;
-      gap: 10px; margin-bottom: 12px; padding-bottom: 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    }
+    .settings-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
     .settings-section-title { margin: 0; font-size: 15px; font-weight: 700; }
     .settings-section-sub { font-size: 12px; color: var(--muted); }
-
     .settings-discord-footer {
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
       padding: 14px 18px; border-radius: var(--radius);
-      border: 1px solid rgba(255, 255, 255, 0.34);
-      background: rgba(255, 255, 255, 0.11);
-      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.34); background: rgba(255, 255, 255, 0.11); backdrop-filter: blur(14px);
     }
     .settings-discord-meta { display: flex; align-items: center; gap: 12px; }
     .settings-discord-badge {
-      width: 40px; height: 40px; border-radius: 12px;
-      display: inline-flex; align-items: center; justify-content: center;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.32);
-      color: #ffffff; flex: none;
+      width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.32); color: #fff; flex: none;
     }
 
     .file-pick {
@@ -225,7 +206,6 @@
       border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.07);
       color: var(--text); cursor: pointer; min-width: 150px; max-width: 260px;
     }
-    .file-pick:hover { border-color: var(--accent); background: rgba(255, 255, 255, 0.12); }
     .file-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
 
     svg.ico { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -234,48 +214,46 @@
       font-size: 11px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
       color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
     }
-
-    .inst-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(0, 0, 0, 0.35); flex: none; }
-    .srv-logo { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(0, 0, 0, 0.35); flex: none; }
-
-    .dropzone { border: 1.5px dashed var(--glass-border); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--muted); transition: 0.15s ease; }
+    .inst-logo { width: 48px; height: 48px; border-radius: 11px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.35); flex: none; }
+    .srv-logo { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.35); flex: none; }
+    .dropzone { border: 1.5px dashed var(--glass-border); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--muted); transition: 150ms ease; }
     .dropzone.dragover { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-
-    .skin-stage {
-      width: 240px; height: 280px; border-radius: 12px; border: 1px solid var(--glass-border);
-      background: rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; overflow: hidden;
-    }
+    .skin-stage { width: 240px; height: 280px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .skin-preview-2d { width: 144px; height: 144px; image-rendering: pixelated; }
-    pre { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #cbd5f5; }
+    pre { margin: 0; max-height: 280px; overflow: auto; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #cbd5f5; }
     .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
     .field label { font-size: 12px; color: var(--muted); }
-
     .icon-table { width: 100%; border-collapse: collapse; }
     .icon-table th, .icon-table td { padding: 8px 10px; border-bottom: 1px solid var(--glass-border); text-align: left; vertical-align: middle; }
     .icon-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 
-    .toggle-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .toggle-chip { font-size: 12px; padding: 6px 10px; }
-    .toggle-chip.off { opacity: 0.58; border-style: dashed; }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 99;
+      padding: 10px 14px; border-radius: 10px;
+      background: rgba(14, 18, 30, 0.94); border: 1px solid var(--accent);
+      color: #fff; font-size: 13px; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
+  <div id="bg-layer"></div>
   <video id="bg-media" autoplay loop muted playsinline></video>
   <input type="file" id="fallback-file" hidden>
+  <div class="toast" id="toast"></div>
 
   <div class="app">
     <aside class="sidebar">
       <div class="brand">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/>
-          <polyline points="12 22 12 12"/>
-          <polyline points="21 7 12 12 3 7"/>
+          <polyline points="12 22 12 12"/><polyline points="21 7 12 12 3 7"/>
         </svg>
         <span>GLAXIST</span>
       </div>
-
       <nav id="nav"></nav>
-
       <div class="profile-box">
         <div class="row" style="gap:10px;align-items:center;">
           <button type="button" onclick="pickAvatar()" title="Change profile picture"
@@ -303,10 +281,7 @@
             </svg>
             <span>Discord</span>
           </button>
-          <button id="btn-update" onclick="checkUpdate()">
-            <span id="ico-update"></span>
-            <span>Updates</span>
-          </button>
+          <button id="btn-update" onclick="checkUpdate()"><span id="ico-update"></span><span>Updates</span></button>
         </div>
       </header>
 
@@ -317,51 +292,91 @@
             <div class="row">
               <input id="name" placeholder="Instance name">
               <select id="kind" onchange="searchVersions()">
-                <option value="release">release</option>
-                <option value="snapshot">snapshot</option>
-                <option value="old_beta">old_beta</option>
-                <option value="old_alpha">old_alpha</option>
+                <option value="release">release</option><option value="snapshot">snapshot</option>
+                <option value="old_beta">old_beta</option><option value="old_alpha">old_alpha</option>
               </select>
               <input id="q" placeholder="Search Mojang versions" oninput="searchVersions()">
               <select id="ver"></select>
               <select id="loader">
-                <option value="vanilla">vanilla</option>
-                <option value="fabric">fabric</option>
-                <option value="quilt">quilt</option>
-                <option value="forge">forge</option>
-                <option value="neoforge">neoforge</option>
+                <option value="vanilla">vanilla</option><option value="fabric">fabric</option>
+                <option value="quilt">quilt</option><option value="forge">forge</option><option value="neoforge">neoforge</option>
               </select>
               <button class="primary" onclick="createInstance()">Create instance</button>
             </div>
           </div>
-
           <div class="grid" id="instances-grid"></div>
+        </section>
 
-          <div class="card" id="manager-card" style="margin-top:14px;">
-            <div class="row" style="justify-content:space-between;margin-bottom:12px;">
-              <strong id="selected-instance-label">Instance Manager (select Manage on an instance)</strong>
-              <div class="row">
-                <label style="font-size:12px;color:var(--muted);">RAM (MB)</label>
-                <input id="mgr-ram" type="number" min="1024" step="512" value="4096" style="width:96px;">
-                <select id="mgr-loader">
-                  <option value="vanilla">vanilla</option>
-                  <option value="fabric">fabric</option>
-                  <option value="quilt">quilt</option>
-                  <option value="forge">forge</option>
-                  <option value="neoforge">neoforge</option>
-                </select>
-                <button class="primary" onclick="saveInstanceManager()">Save instance</button>
+        <!-- MODRINTH-STYLE INSTANCE MANAGE -->
+        <section class="tab-panel" id="tab-manage">
+          <div class="mgr-hero">
+            <div class="row" style="gap:14px;">
+              <img id="mgr-logo" class="inst-logo" style="width:64px;height:64px;" alt="">
+              <div>
+                <div class="row" style="gap:8px;">
+                  <h2 id="mgr-title" style="margin:0;font-size:22px;">No instance selected</h2>
+                  <span class="badge" id="mgr-meta">Fabric · 1.21.11</span>
+                </div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;" id="mgr-path"></div>
               </div>
             </div>
-            <div class="profile-label" style="margin-bottom:6px;">Mods</div>
-            <div class="toggle-list" id="mgr-mods"></div>
-            <div class="profile-label" style="margin-bottom:6px;">Resource Packs</div>
-            <div class="toggle-list" id="mgr-packs"></div>
-            <div class="profile-label" style="margin-bottom:6px;">Shader Packs</div>
-            <div class="toggle-list" id="mgr-shaders"></div>
-            <div class="profile-label" style="margin-bottom:6px;">Worlds / Saves</div>
-            <div class="toggle-list" id="mgr-saves"></div>
-            <pre id="out">Console output will appear here.</pre>
+            <div class="row">
+              <button class="primary" id="mgr-play-btn">Play</button>
+              <button class="ghost" id="mgr-logo-btn">Change logo</button>
+              <button class="ghost" id="mgr-folder-btn">Open folder</button>
+              <button class="ghost" onclick="switchTab('instances')">Back</button>
+            </div>
+          </div>
+
+          <div class="mgr-subtabs">
+            <button class="mgr-subtab active" data-sub="content" onclick="switchManageSub('content')">Content</button>
+            <button class="mgr-subtab" data-sub="logs" onclick="switchManageSub('logs')">Logs</button>
+            <button class="mgr-subtab" data-sub="options" onclick="switchManageSub('options')">Instance Settings</button>
+          </div>
+
+          <div id="mgr-pane-content" class="card">
+            <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+              <div class="row" id="mgr-pills">
+                <button class="primary" data-bucket="mods" onclick="pickManageBucket('mods')">Mods</button>
+                <button data-bucket="resourcepacks" onclick="pickManageBucket('resourcepacks')">Resource Packs</button>
+                <button data-bucket="datapacks" onclick="pickManageBucket('datapacks')">Data Packs</button>
+                <button data-bucket="shaderpacks" onclick="pickManageBucket('shaderpacks')">Shaders</button>
+                <button data-bucket="saves" onclick="pickManageBucket('saves')">Worlds</button>
+              </div>
+              <div class="row">
+                <input id="mgr-search" placeholder="Filter content..." oninput="renderManageTable()">
+                <button class="primary" onclick="addLocalContentToInstance()">+ Add content</button>
+                <button class="ghost" onclick="openExploreForInstance()">Browse Modrinth</button>
+              </div>
+            </div>
+            <table class="content-table">
+              <thead>
+                <tr><th>Project / File</th><th>Type</th><th>Enabled</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="mgr-table-body"></tbody>
+            </table>
+          </div>
+
+          <div id="mgr-pane-logs" class="card" style="display:none;">
+            <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+              <strong>Instance Log</strong>
+              <button class="ghost" onclick="reloadInstanceLog()">Refresh</button>
+            </div>
+            <pre id="out">No logs yet.</pre>
+          </div>
+
+          <div id="mgr-pane-options" class="card" style="display:none;">
+            <div class="grid-2">
+              <div class="field"><label>Allocated RAM (MB)</label><input id="mgr-ram" type="number" min="1024" step="512" value="4096"></div>
+              <div class="field">
+                <label>Loader</label>
+                <select id="mgr-loader">
+                  <option value="vanilla">vanilla</option><option value="fabric">fabric</option>
+                  <option value="quilt">quilt</option><option value="forge">forge</option><option value="neoforge">neoforge</option>
+                </select>
+              </div>
+            </div>
+            <button class="primary" onclick="saveInstanceManager()">Save instance settings</button>
           </div>
         </section>
 
@@ -379,11 +394,9 @@
                   <button data-cat="shader" onclick="pickCategory('shader')">Shaders</button>
                 </div>
                 <div class="row">
-                  <input id="explore-q" placeholder="Search projects or maps..." style="flex:1;min-width:190px;" onkeydown="if(event.key==='Enter')exploreSearch()">
+                  <input id="explore-q" placeholder="Search Modrinth projects or maps..." style="flex:1;min-width:190px;" onkeydown="if(event.key==='Enter')exploreSearch()">
                   <select id="explore-source" onchange="exploreSearch()">
-                    <option value="modrinth">Modrinth</option>
-                    <option value="curseforge">CurseForge</option>
-                    <option value="pmc">Planet Minecraft</option>
+                    <option value="modrinth">Modrinth</option><option value="curseforge">CurseForge</option><option value="pmc">Planet Minecraft</option>
                   </select>
                   <select id="explore-target"></select>
                   <button class="primary" onclick="exploreSearch()">Search</button>
@@ -391,11 +404,10 @@
               </div>
               <div id="explore-results" style="display:flex;flex-direction:column;gap:10px;"></div>
             </div>
-
             <aside class="card" style="position:sticky;top:0;">
               <strong style="display:block;margin-bottom:10px;">Filters</strong>
               <div class="field"><label>Sort by</label><select id="explore-sort" onchange="exploreSearch()"><option value="relevance">Relevance</option><option value="downloads">Downloads</option><option value="newest">Newest</option><option value="updated">Recently updated</option></select></div>
-              <div class="field"><label>Game version</label><input id="explore-ver" placeholder="e.g. 26.4.1, 1.21.11" onchange="exploreSearch()"></div>
+              <div class="field"><label>Game version</label><input id="explore-ver" placeholder="e.g. 1.21.11, 26.2" onchange="exploreSearch()"></div>
               <div class="field"><label>Loader</label><select id="explore-loader" onchange="exploreSearch()"><option value="">Any</option><option value="fabric">Fabric</option><option value="neoforge">NeoForge</option><option value="forge">Forge</option><option value="quilt">Quilt</option></select></div>
             </aside>
           </div>
@@ -405,10 +417,7 @@
         <section class="tab-panel" id="tab-servers">
           <div class="card">
             <div class="row" style="justify-content:space-between;">
-              <div class="row">
-                <input id="server-q" placeholder="Filter cracked servers (SMP, PvP, BedWars...)" oninput="renderServers()">
-                <select id="server-target"></select>
-              </div>
+              <div class="row"><input id="server-q" placeholder="Filter cracked servers..." oninput="renderServers()"><select id="server-target"></select></div>
               <button class="primary" onclick="loadServers(true)">Refresh live list</button>
             </div>
           </div>
@@ -428,17 +437,11 @@
             <div class="row" style="margin-bottom:12px;">
               <select id="upload-target"></select>
               <select id="upload-type">
-                <option value="mods">Mods (.jar)</option>
-                <option value="saves">Maps / Worlds (.zip)</option>
-                <option value="resourcepacks">Resource Packs (.zip)</option>
-                <option value="shaderpacks">Shaders (.zip)</option>
-                <option value="datapacks">Data Packs (.zip)</option>
-                <option value="modpacks">Modpacks (.mrpack / .zip)</option>
+                <option value="mods">Mods (.jar)</option><option value="saves">Maps / Worlds (.zip)</option>
+                <option value="resourcepacks">Resource Packs (.zip)</option><option value="shaderpacks">Shaders (.zip)</option>
+                <option value="datapacks">Data Packs (.zip)</option><option value="modpacks">Modpacks (.mrpack / .zip)</option>
               </select>
-              <button type="button" class="file-pick" onclick="pickUploadFile()">
-                <strong id="upload-file-label">Browse file</strong>
-                <span>.jar / .zip</span>
-              </button>
+              <button type="button" class="file-pick" onclick="pickUploadFile()"><strong id="upload-file-label">Browse file</strong><span>.jar / .zip</span></button>
             </div>
             <div class="dropzone" id="dropzone">Drop files here to install them into the selected instance folder.</div>
           </div>
@@ -448,23 +451,14 @@
         <section class="tab-panel" id="tab-skin">
           <div class="grid-2">
             <div class="card">
-              <div class="field"><label>Target Instance (Single-Player Injection)</label><select id="skin-target"></select></div>
-              <div class="field">
-                <label>Skin PNG (64x64 or 64x32)</label>
-                <button type="button" class="file-pick" onclick="pickSkinFile()">
-                  <strong id="skin-file-label">Choose skin</strong>
-                  <span>PNG</span>
-                </button>
-              </div>
-              <div class="field"><label>Model Type</label><select id="skin-model" onchange="rebuild3dViewer()"><option value="classic">Classic (Steve)</option><option value="slim">Slim (Alex)</option></select></div>
+              <div class="field"><label>Target Instance</label><select id="skin-target"></select></div>
+              <div class="field"><label>Skin PNG</label><button type="button" class="file-pick" onclick="pickSkinFile()"><strong id="skin-file-label">Choose skin</strong><span>PNG</span></button></div>
+              <div class="field"><label>Model Type</label><select id="skin-model" onchange="rebuild3dViewer()"><option value="classic">Classic</option><option value="slim">Slim</option></select></div>
               <button class="primary" onclick="injectSkin()">Inject into single-player</button>
             </div>
             <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:10px;">
-              <span class="profile-label">3D Skin Preview (Drag to Rotate)</span>
-              <div class="skin-stage" id="skin-stage">
-                <canvas id="skin-canvas" width="240" height="280"></canvas>
-                <img id="skin-img" class="skin-preview-2d" alt="Skin preview" style="display:none;">
-              </div>
+              <span class="profile-label">3D Skin Preview</span>
+              <div class="skin-stage"><canvas id="skin-canvas" width="240" height="280"></canvas><img id="skin-img" class="skin-preview-2d" alt="" style="display:none;"></div>
               <span id="skin-info" style="font-size:12px;color:var(--muted);">No skin selected</span>
             </div>
           </div>
@@ -473,43 +467,20 @@
         <!-- SETTINGS -->
         <section class="tab-panel" id="tab-settings">
           <div class="settings-stack">
-            <!-- Section 1: Performance & Memory -->
             <div class="card" style="margin:0;">
-              <div class="settings-section-head">
-                <h3 class="settings-section-title">Performance &amp; Memory</h3>
-                <span class="settings-section-sub">Default JVM allocation for new instances</span>
-              </div>
+              <div class="settings-section-head"><h3 class="settings-section-title">Performance &amp; Memory</h3><span class="settings-section-sub">Default JVM allocation</span></div>
               <div class="row" style="align-items:flex-end;">
-                <div class="field" style="margin:0;flex:1;min-width:220px;">
-                  <label>Allocated RAM (MB)</label>
-                  <input id="ram-mb" type="number" min="1024" step="512" value="4096">
-                </div>
+                <div class="field" style="margin:0;flex:1;min-width:220px;"><label>Allocated RAM (MB)</label><input id="ram-mb" type="number" min="1024" step="512" value="4096"></div>
                 <button class="primary" onclick="saveGeneral()">Save memory</button>
               </div>
             </div>
-
-            <!-- Section 2: Integrations & Account -->
             <div class="card" style="margin:0;">
-              <div class="settings-section-head">
-                <h3 class="settings-section-title">Integrations &amp; Account</h3>
-                <span class="settings-section-sub">Modrinth works by default; CurseForge is optional</span>
-              </div>
-              <div class="field">
-                <label>CurseForge API Key (stored locally, optional)</label>
-                <input id="cf-key" type="password" placeholder="Leave blank to use Modrinth">
-              </div>
-              <div class="row">
-                <button class="primary" onclick="saveGeneral()">Save integrations</button>
-                <button class="ghost" onclick="clearAvatar()">Remove avatar</button>
-              </div>
+              <div class="settings-section-head"><h3 class="settings-section-title">Integrations &amp; Account</h3><span class="settings-section-sub">Modrinth works by default</span></div>
+              <div class="field"><label>CurseForge API Key</label><input id="cf-key" type="password" placeholder="Optional"></div>
+              <div class="row"><button class="primary" onclick="saveGeneral()">Save integrations</button><button class="ghost" onclick="clearAvatar()">Remove avatar</button></div>
             </div>
-
-            <!-- Section 3: Appearance & Theme -->
             <div class="card" style="margin:0;">
-              <div class="settings-section-head">
-                <h3 class="settings-section-title">Appearance &amp; Theme</h3>
-                <span class="settings-section-sub">Colors, glass blur, backgrounds, fonts, and click audio</span>
-              </div>
+              <div class="settings-section-head"><h3 class="settings-section-title">Appearance &amp; Theme</h3><span class="settings-section-sub">Colors, glass blur, media, fonts</span></div>
               <div class="grid-2" style="margin-bottom:10px;">
                 <div>
                   <div class="row" style="margin-bottom:10px;gap:12px;">
@@ -517,70 +488,28 @@
                     <div class="field" style="margin:0;"><label>Glow</label><input id="theme-glow" type="color" value="#2a1b55" oninput="applyTheme()"></div>
                   </div>
                   <div class="slider-row">
-                    <div class="slider-box">
-                      <div class="slider-head"><span>Radius</span><span class="slider-val" id="radius-val">14px</span></div>
-                      <input id="theme-radius" class="mr-slider" type="range" min="0" max="28" value="14" oninput="applyTheme()">
-                    </div>
-                    <div class="slider-box">
-                      <div class="slider-head"><span>Blur</span><span class="slider-val" id="blur-val">16px</span></div>
-                      <input id="theme-blur" class="mr-slider" type="range" min="0" max="32" value="16" oninput="applyTheme()">
-                    </div>
+                    <div class="slider-box"><div class="slider-head"><span>Radius</span><span class="slider-val" id="radius-val">14px</span></div><input id="theme-radius" class="mr-slider" type="range" min="0" max="28" value="14" oninput="applyTheme()"></div>
+                    <div class="slider-box"><div class="slider-head"><span>Blur</span><span class="slider-val" id="blur-val">14px</span></div><input id="theme-blur" class="mr-slider" type="range" min="0" max="32" value="14" oninput="applyTheme()"></div>
                   </div>
                 </div>
                 <div>
-                  <div class="field">
-                    <label>Background Image / Video</label>
-                    <div class="row">
-                      <input id="bg-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()">
-                      <button type="button" class="file-pick" onclick="pickThemeAsset('bg')"><strong id="bg-file-label">Browse</strong><span>Media</span></button>
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label>Custom Font (.ttf / .otf)</label>
-                    <div class="row">
-                      <input id="font-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()">
-                      <button type="button" class="file-pick" onclick="pickThemeAsset('font')"><strong id="font-file-label">Browse</strong><span>Font</span></button>
-                    </div>
-                  </div>
-                  <div class="field" style="margin-bottom:0;">
-                    <label>UI Click Sound</label>
-                    <div class="row">
-                      <input id="sound-url" placeholder="https://... or local audio" style="flex:1;">
-                      <button type="button" class="file-pick" onclick="pickThemeAsset('sound')"><strong id="sound-file-label">Browse</strong><span>Audio</span></button>
-                    </div>
-                  </div>
+                  <div class="field"><label>Background Image / Video</label><div class="row"><input id="bg-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()"><button type="button" class="file-pick" onclick="pickThemeAsset('bg')"><strong id="bg-file-label">Browse</strong><span>Media</span></button></div></div>
+                  <div class="field"><label>Custom Font (.ttf / .otf)</label><div class="row"><input id="font-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()"><button type="button" class="file-pick" onclick="pickThemeAsset('font')"><strong id="font-file-label">Browse</strong><span>Font</span></button></div></div>
+                  <div class="field" style="margin-bottom:0;"><label>UI Click Sound</label><div class="row"><input id="sound-url" placeholder="https://... or local audio" style="flex:1;"><button type="button" class="file-pick" onclick="pickThemeAsset('sound')"><strong id="sound-file-label">Browse</strong><span>Audio</span></button></div></div>
                 </div>
               </div>
-              <div class="row">
-                <button class="primary" onclick="saveTheme()">Save preset</button>
-                <button class="ghost" onclick="resetTheme()">Reset default</button>
-              </div>
+              <div class="row"><button class="primary" onclick="saveTheme()">Save preset</button><button class="ghost" onclick="resetTheme()">Reset default</button></div>
             </div>
-
-            <!-- Section 4: Navigation & Tab Icons -->
             <div class="card" style="margin:0;">
-              <div class="settings-section-head">
-                <h3 class="settings-section-title">Navigation &amp; Tab Icons</h3>
-                <span class="settings-section-sub">Override sidebar icons with SVG paths, URLs, or local images</span>
-              </div>
-              <table class="icon-table">
-                <thead><tr><th>Tab</th><th>Icon</th><th>SVG Path / URL</th><th>Browse</th><th>Reset</th></tr></thead>
-                <tbody id="tab-icon-rows"></tbody>
-              </table>
+              <div class="settings-section-head"><h3 class="settings-section-title">Navigation &amp; Tab Icons</h3><span class="settings-section-sub">SVG path, &lt;svg&gt;, URL, or image</span></div>
+              <table class="icon-table"><thead><tr><th>Tab</th><th>Icon</th><th>SVG Path / URL</th><th>Browse</th><th>Reset</th></tr></thead><tbody id="tab-icon-rows"></tbody></table>
             </div>
-
-            <!-- Bottom Discord Footer -->
             <div class="settings-discord-footer">
               <div class="settings-discord-meta">
                 <div class="settings-discord-badge">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="filter:drop-shadow(0 0 7px rgba(255,255,255,0.75));">
-                    <path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0A13.7 13.7 0 0 0 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.6.2 18.2a20 20 0 0 0 6.1 3.1 14.8 14.8 0 0 0 1.3-2.1 12.9 12.9 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a20 20 0 0 0 6.1-3.1c.5-5.3-.8-9.8-3.5-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Zm8 0c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Z"/>
-                  </svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="filter:drop-shadow(0 0 7px rgba(255,255,255,0.75));"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0A13.7 13.7 0 0 0 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.6.2 18.2a20 20 0 0 0 6.1 3.1 14.8 14.8 0 0 0 1.3-2.1 12.9 12.9 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a20 20 0 0 0 6.1-3.1c.5-5.3-.8-9.8-3.5-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Zm8 0c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Z"/></svg>
                 </div>
-                <div>
-                  <div style="font-weight:700;">Glaxist Community Discord</div>
-                  <div style="font-size:12px;color:var(--muted);" id="settings-discord-url">discord.gg/v4hBkPauQ2</div>
-                </div>
+                <div><div style="font-weight:700;">Glaxist Community Discord</div><div style="font-size:12px;color:var(--muted);" id="settings-discord-url">discord.gg/v4hBkPauQ2</div></div>
               </div>
               <button type="button" class="discord-pill" onclick="openDiscord()">Join Discord</button>
             </div>
@@ -603,20 +532,44 @@
 
     const $ = id => document.getElementById(id);
     const hasApi = () => !!(window.pywebview && window.pywebview.api);
-    let currentTab = 'instances', exploreCategory = 'modpack', activeInstance = null, discordUrl = 'https://discord.gg/v4hBkPauQ2';
+    let currentTab = 'instances', exploreCategory = 'modpack', activeInstance = null, manageBucket = 'mods';
+    let manageContents = { mods: [], resourcepacks: [], datapacks: [], shaderpacks: [], saves: [] };
+    let discordUrl = 'https://discord.gg/v4hBkPauQ2';
     let customIcons = JSON.parse(localStorage.getItem('glaxist_icons') || '{}');
     let serversCache = { sponsored: [], community: [] };
-    let skinDataUrl = '', skinViewer = null, queuedUploadPath = '';
+    let skinDataUrl = '', skinViewer = null, bgDataUrl = '', toastTimer = null;
+
+    function notify(msg) {
+      const el = $('toast'); el.textContent = msg; el.classList.add('show');
+      if ($('status')) $('status').textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function toWebViewUrl(src) {
+      if (!src) return '';
+      if (/^(https?:|data:|blob:|file:\/\/)/i.test(src)) return src;
+      return 'file:///' + src.replace(/\\/g, '/').replace(/^\/+/, '');
+    }
 
     function svgIcon(path) { return `<svg class="ico" viewBox="0 0 24 24"><path d="${path}"/></svg>`; }
     function renderIconNode(tab) {
       const custom = customIcons[tab.id];
-      if (custom && (custom.startsWith('http') || custom.startsWith('data:') || custom.startsWith('file:'))) {
-        const img = document.createElement('img'); img.src = custom; img.style.width = '18px'; img.style.height = '18px'; img.style.objectFit = 'contain';
-        return img;
+      if (custom) {
+        const trimmed = custom.trim();
+        if (trimmed.startsWith('<svg')) {
+          const wrap = document.createElement('div'); wrap.innerHTML = trimmed;
+          const svg = wrap.querySelector('svg');
+          if (svg) { svg.style.width = '18px'; svg.style.height = '18px'; return svg; }
+        }
+        if (/^(https?:|data:|blob:|file:)/i.test(trimmed) || /[\\/]/.test(trimmed)) {
+          const img = document.createElement('img'); img.src = toWebViewUrl(trimmed);
+          img.style.width = '18px'; img.style.height = '18px'; img.style.objectFit = 'contain';
+          return img;
+        }
+        const span = document.createElement('span'); span.innerHTML = svgIcon(trimmed); return span.firstChild;
       }
-      const span = document.createElement('span'); span.innerHTML = svgIcon(custom || tab.path);
-      return span.firstChild;
+      const span = document.createElement('span'); span.innerHTML = svgIcon(tab.path); return span.firstChild;
     }
 
     function renderNav() {
@@ -634,10 +587,14 @@
 
     function switchTab(id) {
       currentTab = id;
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + id));
+      const navId = id === 'manage' ? 'instances' : id;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === navId));
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.remove('active');
+        if (p.id === 'tab-' + id) { void p.offsetWidth; p.classList.add('active'); }
+      });
       const meta = TABS.find(t => t.id === id);
-      $('page-title').textContent = meta ? meta.label : id;
+      $('page-title').textContent = id === 'manage' ? (activeInstance ? `Manage · ${activeInstance.name}` : 'Manage Instance') : (meta ? meta.label : id);
       if (id === 'explore' && !$('explore-results').children.length) exploreSearch();
       if (id === 'servers' && !serversCache.community.length && !serversCache.sponsored.length) loadServers(false);
     }
@@ -655,11 +612,8 @@
       const inp = $('fallback-file');
       inp.accept = mode === 'font' ? '.ttf,.otf,.woff2' : (mode === 'audio' ? 'audio/*' : (mode === 'mc_asset' ? '.jar,.zip,.mrpack' : 'image/*'));
       inp.onchange = () => {
-        const f = inp.files[0];
-        if (!f) return;
-        const r = new FileReader();
-        r.onload = () => onPicked({ path: f.name, name: f.name, data_url: r.result });
-        r.readAsDataURL(f);
+        const f = inp.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => onPicked({ path: f.name, name: f.name, data_url: r.result }); r.readAsDataURL(f);
       };
       inp.click();
     }
@@ -671,17 +625,14 @@
         const tdName = document.createElement('td'); tdName.textContent = t.label;
         const tdPrev = document.createElement('td'); tdPrev.appendChild(renderIconNode(t));
         const tdInput = document.createElement('td');
-        const inp = document.createElement('input'); inp.value = customIcons[t.id] || ''; inp.placeholder = 'SVG path or URL'; inp.style.width = '100%';
+        const inp = document.createElement('input');
+        inp.value = (customIcons[t.id] || '').startsWith('data:') ? '[local image]' : (customIcons[t.id] || '');
+        inp.placeholder = 'SVG path, <svg>, or URL'; inp.style.width = '100%';
         inp.onchange = () => { customIcons[t.id] = inp.value.trim(); localStorage.setItem('glaxist_icons', JSON.stringify(customIcons)); renderNav(); };
         tdInput.appendChild(inp);
         const tdFile = document.createElement('td');
         const btnPick = document.createElement('button'); btnPick.type = 'button'; btnPick.className = 'ghost'; btnPick.textContent = 'Browse';
-        btnPick.onclick = () => pickFileNative('image', res => {
-          if (!res.data_url) return;
-          customIcons[t.id] = res.data_url;
-          localStorage.setItem('glaxist_icons', JSON.stringify(customIcons));
-          renderNav();
-        });
+        btnPick.onclick = () => pickFileNative('image', res => { const val = res.data_url || res.path || ''; if (!val) return; customIcons[t.id] = val; localStorage.setItem('glaxist_icons', JSON.stringify(customIcons)); renderNav(); });
         tdFile.appendChild(btnPick);
         const tdReset = document.createElement('td');
         const btn = document.createElement('button'); btn.className = 'ghost'; btn.textContent = 'Reset';
@@ -695,76 +646,74 @@
       const img = $('avatar-img'), fb = $('avatar-fallback');
       const name = ($('user').value || 'Glaxist').trim() || 'Glaxist';
       fb.textContent = name[0].toUpperCase();
-      if (dataUrl) { img.src = dataUrl; img.style.display = 'block'; fb.style.display = 'none'; localStorage.setItem('glaxist_avatar', dataUrl); }
+      if (dataUrl) { img.src = toWebViewUrl(dataUrl); img.style.display = 'block'; fb.style.display = 'none'; localStorage.setItem('glaxist_avatar', dataUrl); }
       else { img.style.display = 'none'; fb.style.display = 'inline'; localStorage.removeItem('glaxist_avatar'); }
     }
 
     function pickAvatar() {
       pickFileNative('image', async res => {
-        if (!res.data_url) return;
-        setAvatarView(res.data_url);
-        if (hasApi() && pywebview.api.set_avatar) {
-          const saved = await pywebview.api.set_avatar(res.data_url);
-          if (saved) setAvatarView(saved);
-        }
+        const val = res.data_url || res.path || ''; if (!val) return;
+        setAvatarView(val);
+        if (hasApi() && pywebview.api.set_avatar) { const saved = await pywebview.api.set_avatar(val); if (saved) setAvatarView(saved); }
+        notify('Profile picture updated');
       });
     }
 
     async function clearAvatar() {
       setAvatarView('');
       if (hasApi() && pywebview.api.clear_avatar) await pywebview.api.clear_avatar();
+      notify('Avatar removed');
     }
 
     function syncSlider(el, valId, suffix) {
       const min = Number(el.min || 0), max = Number(el.max || 100), val = Number(el.value || 0);
-      const pct = ((val - min) / Math.max(1, max - min)) * 100;
-      el.style.setProperty('--pct', pct + '%');
+      el.style.setProperty('--pct', ((val - min) / Math.max(1, max - min)) * 100 + '%');
       if ($(valId)) $(valId).textContent = val + suffix;
     }
 
     function applyTheme() {
       const root = document.documentElement.style;
       const radiusEl = $('theme-radius'), blurEl = $('theme-blur');
-      syncSlider(radiusEl, 'radius-val', 'px');
-      syncSlider(blurEl, 'blur-val', 'px');
+      syncSlider(radiusEl, 'radius-val', 'px'); syncSlider(blurEl, 'blur-val', 'px');
       root.setProperty('--accent', $('theme-accent').value);
       root.setProperty('--bg-glow', $('theme-glow').value);
       root.setProperty('--radius', radiusEl.value + 'px');
       root.setProperty('--glass-blur', blurEl.value + 'px');
-      const fontUrl = $('font-url').value.trim();
-      if (fontUrl) {
-        let styleEl = $('dynamic-font');
-        if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'dynamic-font'; document.head.appendChild(styleEl); }
-        styleEl.textContent = `@font-face{font-family:'GlaxistCustomFont';src:url('${fontUrl}');}:root{--font-ui:'GlaxistCustomFont',sans-serif;}`;
+      const rawBg = $('bg-url').value.trim();
+      const effectiveBg = bgDataUrl || toWebViewUrl(rawBg);
+      const vid = $('bg-media'), layer = $('bg-layer');
+      if (effectiveBg && /\.(mp4|webm|ogg)(\?|$)/i.test(rawBg || effectiveBg)) {
+        vid.src = effectiveBg; vid.style.display = 'block'; layer.style.backgroundImage = 'none';
+      } else if (effectiveBg) {
+        vid.style.display = 'none'; layer.style.backgroundImage = `url("${effectiveBg.replace(/"/g, '%22')}")`;
+      } else {
+        vid.style.display = 'none'; layer.style.backgroundImage = '';
       }
-      const bgUrl = $('bg-url').value.trim(), vid = $('bg-media');
-      if (bgUrl && /\.(mp4|webm|ogg)(\?|$)/i.test(bgUrl)) { vid.src = bgUrl; vid.style.display = 'block'; }
-      else { vid.style.display = 'none'; document.body.style.backgroundImage = bgUrl ? `url('${bgUrl}')` : ''; }
     }
 
     function pickThemeAsset(kind) {
       const mode = kind === 'font' ? 'font' : (kind === 'sound' ? 'audio' : 'image');
       pickFileNative(mode, res => {
-        const val = res.path || res.data_url || '';
-        if (kind === 'bg') { $('bg-url').value = val; $('bg-file-label').textContent = res.path ? res.path.split(/[\\/]/).pop() : 'Media'; }
-        if (kind === 'font') { $('font-url').value = val; $('font-file-label').textContent = res.path ? res.path.split(/[\\/]/).pop() : 'Font'; }
-        if (kind === 'sound') { $('sound-url').value = val; $('sound-file-label').textContent = res.path ? res.path.split(/[\\/]/).pop() : 'Audio'; }
+        const p = res.path || '';
+        if (kind === 'bg') { bgDataUrl = res.data_url || ''; $('bg-url').value = p || res.data_url || ''; $('bg-file-label').textContent = p ? p.split(/[\\/]/).pop() : 'Media'; }
+        if (kind === 'font') { $('font-url').value = p || res.data_url || ''; $('font-file-label').textContent = p ? p.split(/[\\/]/).pop() : 'Font'; }
+        if (kind === 'sound') { $('sound-url').value = p || res.data_url || ''; $('sound-file-label').textContent = p ? p.split(/[\\/]/).pop() : 'Audio'; }
         applyTheme();
       });
     }
 
     function saveTheme() {
-      const preset = { accent: $('theme-accent').value, glow: $('theme-glow').value, radius: $('theme-radius').value, blur: $('theme-blur').value, bgUrl: $('bg-url').value, fontUrl: $('font-url').value, soundUrl: $('sound-url').value };
-      localStorage.setItem('glaxist_theme', JSON.stringify(preset));
+      const preset = { accent: $('theme-accent').value, glow: $('theme-glow').value, radius: $('theme-radius').value, blur: $('theme-blur').value, bgUrl: $('bg-url').value, bgDataUrl, fontUrl: $('font-url').value, soundUrl: $('sound-url').value };
+      try { localStorage.setItem('glaxist_theme', JSON.stringify(preset)); } catch (_) {}
       if (hasApi() && pywebview.api.save_theme) pywebview.api.save_theme(preset);
-      $('status').textContent = 'Theme saved';
+      notify('Theme saved');
     }
 
     function resetTheme() {
-      localStorage.removeItem('glaxist_theme');
-      $('theme-accent').value = '#1bd96a'; $('theme-glow').value = '#2a1b55'; $('theme-radius').value = '14'; $('theme-blur').value = '16';
+      localStorage.removeItem('glaxist_theme'); bgDataUrl = '';
+      $('theme-accent').value = '#1bd96a'; $('theme-glow').value = '#2a1b55'; $('theme-radius').value = '14'; $('theme-blur').value = '14';
       $('bg-url').value = ''; $('font-url').value = ''; $('sound-url').value = '';
-      applyTheme();
+      applyTheme(); notify('Theme reset');
     }
 
     function loadSavedTheme() {
@@ -772,7 +721,8 @@
         const p = JSON.parse(localStorage.getItem('glaxist_theme') || '{}');
         if (p.accent) $('theme-accent').value = p.accent; if (p.glow) $('theme-glow').value = p.glow;
         if (p.radius) $('theme-radius').value = p.radius; if (p.blur) $('theme-blur').value = p.blur;
-        if (p.bgUrl) $('bg-url').value = p.bgUrl; if (p.fontUrl) $('font-url').value = p.fontUrl; if (p.soundUrl) $('sound-url').value = p.soundUrl;
+        if (p.bgUrl) $('bg-url').value = p.bgUrl; if (p.bgDataUrl) bgDataUrl = p.bgDataUrl;
+        if (p.fontUrl) $('font-url').value = p.fontUrl; if (p.soundUrl) $('sound-url').value = p.soundUrl;
         applyTheme();
       } catch (_) {}
     }
@@ -790,8 +740,10 @@
 
     async function createInstance() {
       if (!hasApi() || !pywebview.api.create) return;
+      notify('Creating instance...');
       await pywebview.api.create($('name').value, $('ver').value, $('loader').value);
       await refreshState();
+      notify('Instance created');
     }
 
     async function refreshState() {
@@ -804,67 +756,138 @@
       if (s.settings && s.settings.ram_mb) $('ram-mb').value = s.settings.ram_mb;
       setAvatarView(s.avatar || localStorage.getItem('glaxist_avatar') || '');
       await updateOfflineUuidPreview();
+
+      const instances = s.instances || [];
       for (const id of ['explore-target', 'server-target', 'upload-target', 'skin-target']) {
         const sel = $(id), prev = sel.value;
-        sel.replaceChildren(...(s.instances || []).map(i => new Option(`${i.name} (${i.version} ${i.loader})`, i.id)));
+        sel.replaceChildren(...instances.map(i => new Option(`${i.name} (${i.version} ${i.loader})`, i.id)));
         if (prev) sel.value = prev;
       }
+
       const grid = $('instances-grid'); grid.innerHTML = '';
-      for (const inst of (s.instances || [])) {
+      for (const inst of instances) {
         const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
         const logoHtml = inst.logo
-          ? `<img class="inst-logo" src="${inst.logo}" alt="">`
+          ? `<img class="inst-logo" src="${toWebViewUrl(inst.logo)}" alt="">`
           : `<div class="inst-logo" style="display:flex;align-items:center;justify-content:center;font-weight:700;">${(inst.name || 'M')[0].toUpperCase()}</div>`;
-        card.innerHTML = `<div class="row" style="gap:10px;margin-bottom:10px;">${logoHtml}<div style="min-width:0;flex:1;"><div style="font-weight:700;">${inst.name}</div><div style="font-size:12px;color:var(--muted);">${inst.version} · ${inst.loader} · ${inst.ram || 4096}MB</div></div></div><div class="row"></div>`;
+        card.innerHTML = `<div class="row" style="gap:10px;margin-bottom:12px;">${logoHtml}<div style="min-width:0;flex:1;"><div style="font-weight:700;">${inst.name}</div><div style="font-size:12px;color:var(--muted);">${inst.version} · ${inst.loader} · ${inst.ram || 4096}MB</div></div></div><div class="row"></div>`;
         const row = card.querySelector('.row:last-child');
         const playBtn = document.createElement('button'); playBtn.className = 'primary'; playBtn.textContent = 'Play'; playBtn.onclick = () => pywebview.api.play(inst.id, $('user').value || 'Glaxist');
-        const mgrBtn = document.createElement('button'); mgrBtn.textContent = 'Manage'; mgrBtn.onclick = () => openInstanceManager(inst);
+        const mgrBtn = document.createElement('button'); mgrBtn.textContent = 'Manage'; mgrBtn.onclick = () => openManagePage(inst);
         const logoBtn = document.createElement('button'); logoBtn.className = 'ghost'; logoBtn.textContent = 'Logo';
         logoBtn.onclick = () => pickFileNative('image', async res => {
-          if (!res.data_url) return;
-          await pywebview.api.set_instance_logo(inst.id, res.data_url);
-          await refreshState();
+          const val = res.data_url || res.path || ''; if (!val) return;
+          await pywebview.api.set_instance_logo(inst.id, val);
+          await refreshState(); notify('Instance logo updated');
         });
         const folderBtn = document.createElement('button'); folderBtn.className = 'ghost'; folderBtn.textContent = 'Folder'; folderBtn.onclick = () => pywebview.api.open_folder(inst.id);
         row.append(playBtn, mgrBtn, logoBtn, folderBtn); grid.appendChild(card);
       }
     }
 
-    function renderToggleChips(elId, items, category) {
-      const box = $(elId); box.innerHTML = '';
-      if (!items || !items.length) { box.innerHTML = '<span style="font-size:12px;color:var(--muted);">None</span>'; return; }
-      for (const it of items) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'toggle-chip ' + (it.enabled ? 'primary' : 'off');
-        b.textContent = (it.enabled ? 'ON: ' : 'OFF: ') + it.label;
-        if (category) {
-          b.onclick = async () => { await pywebview.api.toggle_item(activeInstance.id, category, it.name); openInstanceManager(activeInstance); };
+    function switchManageSub(sub) {
+      document.querySelectorAll('.mgr-subtab').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
+      $('mgr-pane-content').style.display = sub === 'content' ? 'block' : 'none';
+      $('mgr-pane-logs').style.display = sub === 'logs' ? 'block' : 'none';
+      $('mgr-pane-options').style.display = sub === 'options' ? 'block' : 'none';
+      if (sub === 'logs') reloadInstanceLog();
+    }
+
+    function pickManageBucket(bucket) {
+      manageBucket = bucket;
+      document.querySelectorAll('#mgr-pills button').forEach(b => b.classList.toggle('primary', b.dataset.bucket === bucket));
+      renderManageTable();
+    }
+
+    async function openManagePage(inst) {
+      activeInstance = inst;
+      $('mgr-title').textContent = inst.name;
+      $('mgr-meta').textContent = `${inst.loader || 'vanilla'} · ${inst.version} · ${inst.ram || 4096}MB`;
+      $('mgr-path').textContent = inst.dir || inst.id;
+      $('mgr-ram').value = inst.ram || 4096;
+      $('mgr-loader').value = inst.loader || 'vanilla';
+      const logo = $('mgr-logo');
+      if (inst.logo) { logo.src = toWebViewUrl(inst.logo); logo.style.display = 'block'; } else { logo.style.display = 'none'; }
+      $('mgr-play-btn').onclick = () => pywebview.api.play(inst.id, $('user').value || 'Glaxist');
+      $('mgr-folder-btn').onclick = () => pywebview.api.open_folder(inst.id);
+      $('mgr-logo-btn').onclick = () => pickFileNative('image', async res => {
+        const val = res.data_url || res.path || ''; if (!val) return;
+        await pywebview.api.set_instance_logo(inst.id, val);
+        await refreshState(); openManagePage({ ...inst, logo: val });
+      });
+      switchTab('manage');
+      switchManageSub('content');
+      await reloadManageContents();
+    }
+
+    async function reloadManageContents() {
+      if (!activeInstance || !hasApi() || !pywebview.api.instance_contents) return;
+      manageContents = await pywebview.api.instance_contents(activeInstance.id) || {};
+      renderManageTable();
+    }
+
+    function renderManageTable() {
+      const tbody = $('mgr-table-body'); tbody.innerHTML = '';
+      const q = ($('mgr-search').value || '').toLowerCase();
+      const list = (manageContents[manageBucket] || []).filter(it => !q || (it.label || it.name || '').toLowerCase().includes(q));
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No items in ${manageBucket}. Click + Add content or Browse Modrinth.</td></tr>`;
+        return;
+      }
+      for (const it of list) {
+        const tr = document.createElement('tr');
+        const canToggle = manageBucket !== 'saves';
+        const tdName = document.createElement('td'); tdName.innerHTML = `<strong>${it.label || it.name}</strong><div style="font-size:11px;color:var(--muted);">${it.name}</div>`;
+        const tdType = document.createElement('td'); tdType.innerHTML = `<span class="badge">${manageBucket}</span>`;
+        const tdToggle = document.createElement('td');
+        if (canToggle) {
+          const lbl = document.createElement('label'); lbl.className = 'switch';
+          const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = !!it.enabled;
+          chk.onchange = async () => {
+            await pywebview.api.toggle_item(activeInstance.id, manageBucket, it.name);
+            await reloadManageContents();
+            notify(`${it.label || it.name} ${chk.checked ? 'enabled' : 'disabled'}`);
+          };
+          const sl = document.createElement('span'); sl.className = 'switch-slider';
+          lbl.append(chk, sl); tdToggle.appendChild(lbl);
+        } else {
+          tdToggle.textContent = 'World';
         }
-        box.appendChild(b);
+        const tdAct = document.createElement('td');
+        const delBtn = document.createElement('button'); delBtn.className = 'danger'; delBtn.textContent = 'Remove';
+        delBtn.onclick = async () => {
+          if (pywebview.api.delete_item) await pywebview.api.delete_item(activeInstance.id, manageBucket, it.name);
+          await reloadManageContents(); notify('Removed');
+        };
+        tdAct.appendChild(delBtn);
+        tr.append(tdName, tdType, tdToggle, tdAct); tbody.appendChild(tr);
       }
     }
 
-    async function openInstanceManager(inst) {
-      activeInstance = inst;
-      $('selected-instance-label').textContent = `${inst.name} (${inst.version})`;
-      $('mgr-ram').value = inst.ram || 4096;
-      $('mgr-loader').value = inst.loader || 'vanilla';
-      if (hasApi() && pywebview.api.instance_contents) {
-        const c = await pywebview.api.instance_contents(inst.id);
-        renderToggleChips('mgr-mods', c.mods, 'mods');
-        renderToggleChips('mgr-packs', c.resourcepacks, 'resourcepacks');
-        renderToggleChips('mgr-shaders', c.shaderpacks, 'shaderpacks');
-        renderToggleChips('mgr-saves', c.saves, '');
-      }
-      if (hasApi() && pywebview.api.log) $('out').textContent = await pywebview.api.log(inst.id);
-      $('manager-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    function addLocalContentToInstance() {
+      if (!activeInstance) return;
+      pickFileNative('mc_asset', async res => {
+        if (!res.path || !hasApi() || !pywebview.api.upload_file) return;
+        await pywebview.api.upload_file(activeInstance.id, manageBucket, res.path);
+        await reloadManageContents();
+        notify(`Installed ${res.path.split(/[\\/]/).pop()}`);
+      });
+    }
+
+    function openExploreForInstance() {
+      if (activeInstance) $('explore-target').value = activeInstance.id;
+      switchTab('explore');
+    }
+
+    async function reloadInstanceLog() {
+      if (!activeInstance || !hasApi() || !pywebview.api.log) return;
+      $('out').textContent = await pywebview.api.log(activeInstance.id);
     }
 
     async function saveInstanceManager() {
       if (!activeInstance || !hasApi()) return;
       await pywebview.api.update_instance_settings(activeInstance.id, Number($('mgr-ram').value || 4096), $('mgr-loader').value);
-      await refreshState();
+      await refreshState(); notify('Instance settings saved');
     }
 
     function pickCategory(cat) {
@@ -873,12 +896,7 @@
       exploreSearch();
     }
 
-    function fmtDownloads(n) {
-      if (!n) return '0';
-      if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
-      if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
-      return String(n);
-    }
+    function fmtDownloads(n) { return !n ? '0' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
 
     async function exploreSearch() {
       const box = $('explore-results'); box.innerHTML = '<div class="card" style="margin:0;">Loading projects...</div>';
@@ -891,30 +909,31 @@
         for (const item of res) {
           const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
           const chips = (item.loaders || []).map(c => `<span class="badge">${c}</span>`).join(' ');
-          card.innerHTML = `
-            <div class="row" style="justify-content:space-between;align-items:flex-start;gap:14px;">
-              <div class="row" style="align-items:flex-start;gap:12px;flex:1;min-width:0;">
-                ${item.icon ? `<img src="${item.icon}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;">` : ''}
-                <div style="min-width:0;">
-                  <div style="font-weight:700;font-size:15px;">${item.title} <span style="font-weight:400;font-size:12px;color:var(--muted);">by ${item.author || 'Modrinth'}</span></div>
-                  <div style="font-size:13px;color:var(--muted);margin:4px 0 8px;">${item.summary || ''}</div>
-                  <div class="row" style="gap:6px;">${chips}<span style="font-size:12px;color:var(--muted);">${fmtDownloads(item.downloads)} downloads</span></div>
-                </div>
-              </div>
-              ${item.id ? '<button class="primary">+ Install</button>' : ''}
-            </div>`;
+          card.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-start;gap:14px;"><div class="row" style="align-items:flex-start;gap:12px;flex:1;min-width:0;">${item.icon ? `<img src="${item.icon}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;">` : ''}<div style="min-width:0;"><div style="font-weight:700;font-size:15px;">${item.title} <span style="font-weight:400;font-size:12px;color:var(--muted);">by ${item.author || 'Modrinth'}</span></div><div style="font-size:13px;color:var(--muted);margin:4px 0 8px;">${item.summary || ''}</div><div class="row" style="gap:6px;">${chips}<span style="font-size:12px;color:var(--muted);">${fmtDownloads(item.downloads)} downloads</span></div></div></div>${item.id ? '<button class="primary">+ Install</button>' : ''}</div>`;
           const btn = card.querySelector('button.primary');
-          if (btn) btn.onclick = () => pywebview.api.explore_install(item.id, $('explore-target').value);
+          if (btn) {
+            btn.onclick = async () => {
+              btn.disabled = true; btn.textContent = 'Installing...';
+              try {
+                const targetId = $('explore-target').value;
+                await pywebview.api.explore_install(item.id, targetId);
+                btn.textContent = 'Installed';
+                notify(`Installed ${item.title}`);
+                if (activeInstance && activeInstance.id === targetId) await reloadManageContents();
+              } catch (err) {
+                btn.disabled = false; btn.textContent = 'Retry';
+                notify('Install failed: ' + (err.message || err));
+              }
+            };
+          }
           box.appendChild(card);
         }
       } catch (e) { box.innerHTML = `<div class="card" style="margin:0;">Search error: ${e.message || e}</div>`; }
     }
 
     async function loadServers(forceRefresh = false) {
-      $('servers-community').innerHTML = '<div class="card" style="margin:0;">Scraping cracked server directories...</div>';
-      try {
-        if (hasApi() && pywebview.api.servers) serversCache = await pywebview.api.servers(forceRefresh);
-      } catch (_) {}
+      $('servers-community').innerHTML = '<div class="card" style="margin:0;">Loading servers...</div>';
+      try { if (hasApi() && pywebview.api.servers) serversCache = await pywebview.api.servers(forceRefresh); } catch (_) {}
       renderServers();
     }
 
@@ -930,53 +949,44 @@
           const host = (s.ip || '').split(':')[0];
           const fallbackIcon = host ? `https://api.mcstatus.io/v2/icon/${host}` : '';
           const meta = [s.ip, s.version, s.players ? `${s.players} online` : '', s.mode || 'Cracked'].filter(Boolean).join(' · ');
-          card.innerHTML = `
-            <div class="row" style="gap:10px;margin-bottom:10px;">
-              <img class="srv-logo" src="${s.icon || fallbackIcon}" alt="" onerror="if(this.dataset.fb){this.style.display='none'}else{this.dataset.fb='1';this.src='${fallbackIcon}'}">
-              <div style="min-width:0;flex:1;">
-                <div class="row" style="justify-content:space-between;"><strong>${s.name}</strong>${sponsored ? '<span class="badge">Sponsored</span>' : ''}</div>
-                <div style="font-size:12px;color:var(--muted);">${meta}</div>
-              </div>
-            </div>
-            <div class="row"></div>`;
+          card.innerHTML = `<div class="row" style="gap:10px;margin-bottom:10px;"><img class="srv-logo" src="${s.icon || fallbackIcon}" alt="" onerror="if(this.dataset.fb){this.style.display='none'}else{this.dataset.fb='1';this.src='${fallbackIcon}'}"><div style="min-width:0;flex:1;"><div class="row" style="justify-content:space-between;"><strong>${s.name}</strong>${sponsored ? '<span class="badge">Sponsored</span>' : ''}</div><div style="font-size:12px;color:var(--muted);">${meta}</div></div></div><div class="row"></div>`;
           const row = card.querySelector('.row:last-child');
-          const copyBtn = document.createElement('button'); copyBtn.className = 'ghost'; copyBtn.textContent = 'Copy IP'; copyBtn.onclick = () => navigator.clipboard?.writeText(s.ip);
-          const addBtn = document.createElement('button'); addBtn.className = 'primary'; addBtn.textContent = 'Add to instance'; addBtn.onclick = () => hasApi() && pywebview.api.add_server?.($('server-target').value, s.name, s.ip);
+          const copyBtn = document.createElement('button'); copyBtn.className = 'ghost'; copyBtn.textContent = 'Copy IP'; copyBtn.onclick = () => { navigator.clipboard?.writeText(s.ip); notify('IP copied'); };
+          const addBtn = document.createElement('button'); addBtn.className = 'primary'; addBtn.textContent = 'Add to instance'; addBtn.onclick = async () => { if (hasApi() && pywebview.api.add_server) { await pywebview.api.add_server($('server-target').value, s.name, s.ip); notify(`Added ${s.name}`); } };
           row.append(copyBtn, addBtn); box.appendChild(card);
         }
       };
       draw('servers-sponsored', serversCache.sponsored, true, 'No sponsored servers configured.');
-      draw('servers-community', serversCache.community || serversCache.servers || [], false, 'No scraped cracked servers returned yet. Click Refresh live list.');
+      draw('servers-community', serversCache.community || serversCache.servers || [], false, 'No servers returned yet.');
     }
 
     function pickUploadFile() {
-      pickFileNative('mc_asset', res => {
-        queuedUploadPath = res.path || res.name || '';
-        $('upload-file-label').textContent = res.name || queuedUploadPath.split(/[\\/]/).pop();
-        if (hasApi() && pywebview.api.upload_file && res.path) {
-          pywebview.api.upload_file($('upload-target').value, $('upload-type').value, res.path);
-          $('status').textContent = `Imported ${$('upload-file-label').textContent}`;
+      pickFileNative('mc_asset', async res => {
+        if (!res.path) return;
+        const name = res.path.split(/[\\/]/).pop();
+        $('upload-file-label').textContent = name;
+        if (hasApi() && pywebview.api.upload_file) {
+          await pywebview.api.upload_file($('upload-target').value, $('upload-type').value, res.path);
+          notify(`Imported ${name}`);
         }
       });
     }
 
-    function handleUploadFiles(files) {
+    async function handleUploadFiles(files) {
       if (!files || !files.length) return;
       for (const f of files) {
-        if (hasApi() && pywebview.api.upload_file && f.path) pywebview.api.upload_file($('upload-target').value, $('upload-type').value, f.path);
+        if (hasApi() && pywebview.api.upload_file && f.path) await pywebview.api.upload_file($('upload-target').value, $('upload-type').value, f.path);
       }
       $('upload-file-label').textContent = files[0].name;
-      $('status').textContent = `Queued ${files.length} file(s)`;
+      notify(`Imported ${files.length} file(s)`);
     }
 
     function pickSkinFile() {
       pickFileNative('image', res => {
-        if (!res.data_url) return;
-        skinDataUrl = res.data_url;
+        const val = res.data_url || res.path || ''; if (!val) return;
+        skinDataUrl = toWebViewUrl(val);
         const name = (res.path || res.name || 'skin.png').split(/[\\/]/).pop();
-        $('skin-file-label').textContent = name;
-        $('skin-info').textContent = name;
-        rebuild3dViewer();
+        $('skin-file-label').textContent = name; $('skin-info').textContent = name; rebuild3dViewer();
       });
     }
 
@@ -995,17 +1005,17 @@
     async function injectSkin() {
       if (!skinDataUrl) return;
       if (hasApi() && pywebview.api.inject_skin) await pywebview.api.inject_skin($('skin-target').value, skinDataUrl, $('skin-model').value);
-      $('status').textContent = 'Skin injected into single-player';
+      notify('Skin injected into single-player');
     }
 
     async function saveGeneral() {
       const cfg = { ram_mb: Number($('ram-mb').value || 4096), curseforge_key: $('cf-key').value.trim() };
       if (hasApi() && pywebview.api.save_settings) await pywebview.api.save_settings(cfg);
-      $('status').textContent = 'Settings saved';
+      notify('Settings saved');
     }
 
     async function checkUpdate() {
-      if (hasApi() && pywebview.api.check_update) $('status').textContent = await pywebview.api.check_update();
+      if (hasApi() && pywebview.api.check_update) notify(await pywebview.api.check_update());
     }
 
     const dz = $('dropzone');
@@ -1016,15 +1026,10 @@
     $('ico-update').innerHTML = svgIcon('M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6');
     $('user').addEventListener('input', () => { $('user').dataset.dirty = '1'; setAvatarView(localStorage.getItem('glaxist_avatar') || ''); updateOfflineUuidPreview(); });
 
-    renderNav();
-    loadSavedTheme();
-    setAvatarView(localStorage.getItem('glaxist_avatar') || '');
+    renderNav(); loadSavedTheme(); setAvatarView(localStorage.getItem('glaxist_avatar') || '');
 
     addEventListener('pywebviewready', async () => {
-      await refreshState();
-      await searchVersions();
-      exploreSearch();
-      loadServers(false);
+      await refreshState(); await searchVersions(); exploreSearch(); loadServers(false);
       setInterval(async () => {
         if (hasApi() && pywebview.api.state) {
           const s = await pywebview.api.state();
