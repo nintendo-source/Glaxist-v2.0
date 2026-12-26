@@ -13,7 +13,7 @@
       --surface-rgb: 14, 17, 29;
       --surface-alpha: 0.42;
       --input-rgb: 18, 22, 36;
-      --input-alpha: 0.52;
+      --input-alpha: 0.56;
       --glass-border: rgba(255, 255, 255, 0.18);
       --glass-blur: 14px;
       --text: #eef0ff;
@@ -26,18 +26,9 @@
 
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; overflow: hidden; }
+    body { font-family: var(--font-ui); font-size: 14px; color: var(--text); background-color: var(--bg-base); }
 
-    body {
-      font-family: var(--font-ui);
-      font-size: 14px;
-      color: var(--text);
-      background-color: var(--bg-base);
-    }
-
-    #bg-layer, #bg-media {
-      position: fixed; inset: 0; width: 100%; height: 100%;
-      pointer-events: none; transform: translateZ(0);
-    }
+    #bg-layer, #bg-media { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; transform: translateZ(0); }
     #bg-layer {
       z-index: -2;
       background:
@@ -49,12 +40,10 @@
     #bg-media { z-index: -1; object-fit: cover; display: none; }
 
     .app { display: grid; grid-template-columns: 232px 1fr; height: 100vh; position: relative; }
-
     .sidebar {
       display: flex; flex-direction: column; gap: 6px; padding: 16px 12px;
       background: rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.08));
-      backdrop-filter: blur(var(--glass-blur));
-      border-right: 1px solid var(--glass-border);
+      backdrop-filter: blur(var(--glass-blur)); border-right: 1px solid var(--glass-border);
     }
     .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; font-weight: 700; letter-spacing: 0.05em; font-size: 16px; }
     .brand svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
@@ -73,8 +62,7 @@
     .profile-box {
       margin-top: auto; padding: 10px; border-radius: var(--radius);
       background: rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.12));
-      border: 1px solid var(--glass-border);
-      display: flex; flex-direction: column; gap: 8px;
+      border: 1px solid var(--glass-border); display: flex; flex-direction: column; gap: 8px;
     }
     .profile-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 
@@ -82,8 +70,7 @@
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       padding: 12px 22px; border-bottom: 1px solid var(--glass-border);
-      background: rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.08));
-      backdrop-filter: blur(var(--glass-blur));
+      background: rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.08)); backdrop-filter: blur(var(--glass-blur));
     }
     .page-title { margin: 0; font-size: 18px; font-weight: 600; }
 
@@ -104,29 +91,25 @@
     .content { flex: 1; overflow-y: auto; padding: 20px 22px 44px; scroll-behavior: smooth; }
     .tab-panel { display: none; opacity: 0; transform: translateY(8px); }
     .tab-panel.active { display: block; animation: panelIn 220ms cubic-bezier(0.2, 0.85, 0.25, 1) forwards; }
-    @keyframes panelIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
+    @keyframes panelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
     .card {
       background: rgba(var(--surface-rgb), var(--surface-alpha));
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid var(--glass-border); backdrop-filter: blur(var(--glass-blur));
       border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
-      transition: border-color 180ms ease, transform 180ms ease;
     }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 
-    input, select, button {
+    input, textarea, button {
       font-family: inherit; font-size: 13px; color: var(--text);
       background: rgba(var(--input-rgb), var(--input-alpha));
-      border: 1px solid var(--glass-border);
-      border-radius: calc(var(--radius) - 5px); padding: var(--btn-pad-y) var(--btn-pad-x);
+      border: 1px solid var(--glass-border); border-radius: calc(var(--radius) - 5px);
+      padding: var(--btn-pad-y) var(--btn-pad-x);
       transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
     }
+    textarea { width: 100%; min-height: 92px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
     input[type="color"] { padding: 2px; width: 48px; height: 34px; cursor: pointer; }
     button { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
     button:hover:not(:disabled) { border-color: var(--accent); }
@@ -135,22 +118,37 @@
     button.primary { background: color-mix(in srgb, var(--accent) 26%, rgba(var(--input-rgb), var(--input-alpha))); border-color: var(--accent); font-weight: 600; }
     button.ghost { background: rgba(var(--input-rgb), calc(var(--input-alpha) * 0.75)); }
     button.danger { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; background: rgba(248, 113, 113, 0.16); }
+    input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 
-    input[type="number"] { -moz-appearance: textfield; appearance: textfield; font-variant-numeric: tabular-nums; }
-    input[type="number"]::-webkit-outer-spin-button,
-    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-
-    /* Settings Sub-Tabs */
-    .subtab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .subtab-btn.active {
-      background: color-mix(in srgb, var(--accent) 22%, rgba(var(--input-rgb), var(--input-alpha)));
-      border-color: var(--accent); color: #ffffff; font-weight: 600;
+    /* Custom glass dropdown (replaces ugly native OS select menus) */
+    .g-select { position: relative; min-width: 128px; }
+    .g-select-btn {
+      width: 100%; justify-content: space-between; gap: 10px;
+      background: rgba(var(--input-rgb), calc(var(--input-alpha) + 0.14));
+      border: 1px solid var(--glass-border); border-radius: calc(var(--radius) - 5px);
+      padding: var(--btn-pad-y) var(--btn-pad-x); color: var(--text);
     }
+    .g-select.open .g-select-btn { border-color: var(--accent); }
+    .g-select-menu {
+      position: fixed; z-index: 120; min-width: 160px; max-height: 240px; overflow-y: auto;
+      padding: 5px; border-radius: calc(var(--radius) - 4px);
+      background: rgba(var(--surface-rgb), 0.94); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--glass-border));
+      backdrop-filter: blur(18px); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+    .g-select-menu.open { display: block; animation: panelIn 130ms ease forwards; }
+    .g-select-item {
+      width: 100%; justify-content: flex-start; border: none; border-radius: 8px;
+      background: transparent; color: var(--text); padding: 7px 10px; font-weight: 500;
+    }
+    .g-select-item:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); color: #fff; }
+    .g-select-item.active { background: color-mix(in srgb, var(--accent) 34%, transparent); color: #fff; font-weight: 600; }
+
+    .subtab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .subtab-btn.active { background: color-mix(in srgb, var(--accent) 22%, rgba(var(--input-rgb), var(--input-alpha))); border-color: var(--accent); color: #fff; font-weight: 600; }
     .settings-pane { display: none; }
     .settings-pane.active { display: block; animation: panelIn 180ms ease forwards; }
 
-    /* Modrinth-style Instance Manage View */
     .mgr-hero {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
       padding: 18px; border-radius: var(--radius);
@@ -160,14 +158,12 @@
     .content-table { width: 100%; border-collapse: collapse; }
     .content-table th, .content-table td { padding: 10px 12px; border-bottom: 1px solid var(--glass-border); text-align: left; vertical-align: middle; }
     .content-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
-    .content-table tr:hover td { background: rgba(var(--input-rgb), calc(var(--input-alpha) * 0.45)); }
 
     .switch { position: relative; display: inline-block; width: 42px; height: 24px; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .switch-slider {
       position: absolute; inset: 0; cursor: pointer; border-radius: 999px;
-      background: rgba(var(--input-rgb), var(--input-alpha)); border: 1px solid var(--glass-border);
-      transition: background-color 180ms ease;
+      background: rgba(var(--input-rgb), var(--input-alpha)); border: 1px solid var(--glass-border); transition: 180ms ease;
     }
     .switch-slider::before {
       content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px;
@@ -181,8 +177,7 @@
     .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
     .slider-val { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
     input[type="range"].mr-slider {
-      -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px;
-      border: none; padding: 0; cursor: pointer;
+      -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; border: none; padding: 0; cursor: pointer;
       background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), rgba(255,255,255,0.22) var(--pct, 50%), rgba(255,255,255,0.22) 100%);
     }
     input[type="range"].mr-slider::-webkit-slider-thumb {
@@ -217,7 +212,7 @@
     }
     .inst-logo { width: 48px; height: 48px; border-radius: 11px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha)); flex: none; }
     .srv-logo { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha)); flex: none; }
-    .dropzone { border: 1.5px dashed var(--glass-border); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--muted); transition: 150ms ease; }
+    .dropzone { border: 1.5px dashed var(--glass-border); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--muted); }
     .dropzone.dragover { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
     .skin-stage { width: 240px; height: 280px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .skin-preview-2d { width: 144px; height: 144px; image-rendering: pixelated; }
@@ -229,12 +224,11 @@
     .icon-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 
     .toast {
-      position: fixed; right: 20px; bottom: 20px; z-index: 99;
+      position: fixed; right: 20px; bottom: 20px; z-index: 200;
       padding: 10px 14px; border-radius: 10px;
-      background: rgba(var(--surface-rgb), 0.92); border: 1px solid var(--accent);
+      background: rgba(var(--surface-rgb), 0.94); border: 1px solid var(--accent);
       color: #fff; font-size: 13px; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
-      opacity: 0; transform: translateY(10px); pointer-events: none;
-      transition: opacity 180ms ease, transform 180ms ease;
+      opacity: 0; transform: translateY(10px); pointer-events: none; transition: 180ms ease;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
   </style>
@@ -243,6 +237,7 @@
   <div id="bg-layer"></div>
   <video id="bg-media" autoplay loop muted playsinline></video>
   <input type="file" id="fallback-file" hidden>
+  <div class="g-select-menu" id="g-select-menu"></div>
   <div class="toast" id="toast"></div>
 
   <div class="app">
@@ -257,8 +252,7 @@
       <nav id="nav"></nav>
       <div class="profile-box">
         <div class="row" style="gap:10px;align-items:center;">
-          <button type="button" onclick="pickAvatar()" title="Change profile picture"
-            style="padding:0;width:42px;height:42px;border-radius:999px;overflow:hidden;flex:none;justify-content:center;">
+          <button type="button" onclick="pickAvatar()" title="Change profile picture" style="padding:0;width:42px;height:42px;border-radius:999px;overflow:hidden;flex:none;justify-content:center;">
             <img id="avatar-img" alt="Avatar" style="display:none;width:100%;height:100%;object-fit:cover;">
             <span id="avatar-fallback" style="font-weight:700;font-size:14px;">G</span>
           </button>
@@ -277,9 +271,7 @@
         <div class="row">
           <span class="status-pill" id="status">Offline ready</span>
           <button type="button" class="discord-pill" onclick="openDiscord()" title="Join Glaxist Discord">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="filter:drop-shadow(0 0 6px rgba(255,255,255,0.65));">
-              <path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0A13.7 13.7 0 0 0 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.6.2 18.2a20 20 0 0 0 6.1 3.1 14.8 14.8 0 0 0 1.3-2.1 12.9 12.9 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a20 20 0 0 0 6.1-3.1c.5-5.3-.8-9.8-3.5-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Zm8 0c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Z"/>
-            </svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0A13.7 13.7 0 0 0 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.6.2 18.2a20 20 0 0 0 6.1 3.1 14.8 14.8 0 0 0 1.3-2.1 12.9 12.9 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a20 20 0 0 0 6.1-3.1c.5-5.3-.8-9.8-3.5-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Zm8 0c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Z"/></svg>
             <span>Discord</span>
           </button>
           <button id="btn-update" onclick="checkUpdate()"><span id="ico-update"></span><span>Updates</span></button>
@@ -292,16 +284,10 @@
           <div class="card">
             <div class="row">
               <input id="name" placeholder="Instance name">
-              <select id="kind" onchange="searchVersions()">
-                <option value="release">release</option><option value="snapshot">snapshot</option>
-                <option value="old_beta">old_beta</option><option value="old_alpha">old_alpha</option>
-              </select>
+              <div class="g-select" id="sel-kind" data-value="release"></div>
               <input id="q" placeholder="Search Mojang versions" oninput="searchVersions()">
-              <select id="ver"></select>
-              <select id="loader">
-                <option value="vanilla">vanilla</option><option value="fabric">fabric</option>
-                <option value="quilt">quilt</option><option value="forge">forge</option><option value="neoforge">neoforge</option>
-              </select>
+              <div class="g-select" id="sel-ver" data-value=""></div>
+              <div class="g-select" id="sel-loader" data-value="vanilla"></div>
               <button class="primary" onclick="createInstance()">Create instance</button>
             </div>
           </div>
@@ -314,10 +300,7 @@
             <div class="row" style="gap:14px;">
               <img id="mgr-logo" class="inst-logo" style="width:64px;height:64px;" alt="">
               <div>
-                <div class="row" style="gap:8px;">
-                  <h2 id="mgr-title" style="margin:0;font-size:22px;">No instance selected</h2>
-                  <span class="badge" id="mgr-meta">Fabric · 1.21.11</span>
-                </div>
+                <div class="row" style="gap:8px;"><h2 id="mgr-title" style="margin:0;font-size:22px;">No instance selected</h2><span class="badge" id="mgr-meta">Fabric · 1.21.11</span></div>
                 <div style="font-size:12px;color:var(--muted);margin-top:4px;" id="mgr-path"></div>
               </div>
             </div>
@@ -357,23 +340,14 @@
           </div>
 
           <div id="mgr-pane-logs" class="card" style="display:none;">
-            <div class="row" style="justify-content:space-between;margin-bottom:10px;">
-              <strong>Instance Log</strong>
-              <button class="ghost" onclick="reloadInstanceLog()">Refresh</button>
-            </div>
+            <div class="row" style="justify-content:space-between;margin-bottom:10px;"><strong>Instance Log</strong><button class="ghost" onclick="reloadInstanceLog()">Refresh</button></div>
             <pre id="out">No logs yet.</pre>
           </div>
 
           <div id="mgr-pane-options" class="card" style="display:none;">
             <div class="grid-2">
               <div class="field"><label>Allocated RAM (MB)</label><input id="mgr-ram" type="number" min="1024" step="512" value="4096"></div>
-              <div class="field">
-                <label>Loader</label>
-                <select id="mgr-loader">
-                  <option value="vanilla">vanilla</option><option value="fabric">fabric</option>
-                  <option value="quilt">quilt</option><option value="forge">forge</option><option value="neoforge">neoforge</option>
-                </select>
-              </div>
+              <div class="field"><label>Loader</label><div class="g-select" id="sel-mgr-loader" data-value="vanilla"></div></div>
             </div>
             <button class="primary" onclick="saveInstanceManager()">Save instance settings</button>
           </div>
@@ -393,11 +367,9 @@
                   <button data-cat="shader" onclick="pickCategory('shader')">Shaders</button>
                 </div>
                 <div class="row">
-                  <input id="explore-q" placeholder="Search Modrinth projects or maps..." style="flex:1;min-width:190px;" onkeydown="if(event.key==='Enter')exploreSearch()">
-                  <select id="explore-source" onchange="exploreSearch()">
-                    <option value="modrinth">Modrinth</option><option value="curseforge">CurseForge</option><option value="pmc">Planet Minecraft</option>
-                  </select>
-                  <select id="explore-target"></select>
+                  <input id="explore-q" placeholder="Search projects, shaders, or maps..." style="flex:1;min-width:190px;" onkeydown="if(event.key==='Enter')exploreSearch()">
+                  <div class="g-select" id="sel-explore-source" data-value="modrinth"></div>
+                  <div class="g-select" id="sel-explore-target" data-value=""></div>
                   <button class="primary" onclick="exploreSearch()">Search</button>
                 </div>
               </div>
@@ -405,9 +377,9 @@
             </div>
             <aside class="card" style="position:sticky;top:0;">
               <strong style="display:block;margin-bottom:10px;">Filters</strong>
-              <div class="field"><label>Sort by</label><select id="explore-sort" onchange="exploreSearch()"><option value="relevance">Relevance</option><option value="downloads">Downloads</option><option value="newest">Newest</option><option value="updated">Recently updated</option></select></div>
+              <div class="field"><label>Sort by</label><div class="g-select" id="sel-explore-sort" data-value="relevance"></div></div>
               <div class="field"><label>Game version</label><input id="explore-ver" placeholder="e.g. 1.21.11, 26.2" onchange="exploreSearch()"></div>
-              <div class="field"><label>Loader</label><select id="explore-loader" onchange="exploreSearch()"><option value="">Any</option><option value="fabric">Fabric</option><option value="neoforge">NeoForge</option><option value="forge">Forge</option><option value="quilt">Quilt</option></select></div>
+              <div class="field"><label>Loader</label><div class="g-select" id="sel-explore-loader" data-value=""></div></div>
             </aside>
           </div>
         </section>
@@ -416,7 +388,10 @@
         <section class="tab-panel" id="tab-servers">
           <div class="card">
             <div class="row" style="justify-content:space-between;">
-              <div class="row"><input id="server-q" placeholder="Filter cracked servers..." oninput="renderServers()"><select id="server-target"></select></div>
+              <div class="row">
+                <input id="server-q" placeholder="Filter cracked servers..." oninput="renderServers()">
+                <div class="g-select" id="sel-server-target" data-value=""></div>
+              </div>
               <button class="primary" onclick="loadServers(true)">Refresh live list</button>
             </div>
           </div>
@@ -434,12 +409,8 @@
         <section class="tab-panel" id="tab-upload">
           <div class="card">
             <div class="row" style="margin-bottom:12px;">
-              <select id="upload-target"></select>
-              <select id="upload-type">
-                <option value="mods">Mods (.jar)</option><option value="saves">Maps / Worlds (.zip)</option>
-                <option value="resourcepacks">Resource Packs (.zip)</option><option value="shaderpacks">Shaders (.zip)</option>
-                <option value="datapacks">Data Packs (.zip)</option><option value="modpacks">Modpacks (.mrpack / .zip)</option>
-              </select>
+              <div class="g-select" id="sel-upload-target" data-value=""></div>
+              <div class="g-select" id="sel-upload-type" data-value="mods"></div>
               <button type="button" class="file-pick" onclick="pickUploadFile()"><strong id="upload-file-label">Browse file</strong><span>.jar / .zip</span></button>
             </div>
             <div class="dropzone" id="dropzone">Drop files here to install them into the selected instance folder.</div>
@@ -450,10 +421,10 @@
         <section class="tab-panel" id="tab-skin">
           <div class="grid-2">
             <div class="card">
-              <div class="field"><label>Target Instance</label><select id="skin-target"></select></div>
+              <div class="field"><label>Target Instance (Offline / Single-Player)</label><div class="g-select" id="sel-skin-target" data-value=""></div></div>
               <div class="field"><label>Skin PNG</label><button type="button" class="file-pick" onclick="pickSkinFile()"><strong id="skin-file-label">Choose skin</strong><span>PNG</span></button></div>
-              <div class="field"><label>Model Type</label><select id="skin-model" onchange="rebuild3dViewer()"><option value="classic">Classic</option><option value="slim">Slim</option></select></div>
-              <button class="primary" onclick="injectSkin()">Inject into single-player</button>
+              <div class="field"><label>Model Type</label><div class="g-select" id="sel-skin-model" data-value="classic"></div></div>
+              <button class="primary" onclick="injectSkin()">Inject skin</button>
             </div>
             <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:10px;">
               <span class="profile-label">3D Skin Preview</span>
@@ -463,13 +434,13 @@
           </div>
         </section>
 
-        <!-- SETTINGS (SEPARATED INTO SUB-TABS) -->
+        <!-- SETTINGS -->
         <section class="tab-panel" id="tab-settings">
           <div class="subtab-bar" id="settings-subtabs">
             <button class="subtab-btn active" data-spane="general" onclick="switchSettingsPane('general')">General</button>
             <button class="subtab-btn" data-spane="appearance" onclick="switchSettingsPane('appearance')">Appearance</button>
             <button class="subtab-btn" data-spane="icons" onclick="switchSettingsPane('icons')">Icons</button>
-            <button class="subtab-btn" data-spane="community" onclick="switchSettingsPane('community')">Discord</button>
+            <button class="subtab-btn" data-spane="community" onclick="switchSettingsPane('community')">Community</button>
           </div>
 
           <div class="settings-pane active" id="spane-general">
@@ -498,7 +469,7 @@
               </div>
               <div class="slider-grid">
                 <div class="slider-box"><div class="slider-head"><span>Card Opacity</span><span class="slider-val" id="surface-alpha-val">42%</span></div><input id="theme-surface-alpha" class="mr-slider" type="range" min="0" max="95" value="42" oninput="applyTheme()"></div>
-                <div class="slider-box"><div class="slider-head"><span>Input Opacity</span><span class="slider-val" id="input-alpha-val">52%</span></div><input id="theme-input-alpha" class="mr-slider" type="range" min="0" max="95" value="52" oninput="applyTheme()"></div>
+                <div class="slider-box"><div class="slider-head"><span>Input Opacity</span><span class="slider-val" id="input-alpha-val">56%</span></div><input id="theme-input-alpha" class="mr-slider" type="range" min="0" max="95" value="56" oninput="applyTheme()"></div>
                 <div class="slider-box"><div class="slider-head"><span>Radius</span><span class="slider-val" id="radius-val">14px</span></div><input id="theme-radius" class="mr-slider" type="range" min="0" max="28" value="14" oninput="applyTheme()"></div>
                 <div class="slider-box"><div class="slider-head"><span>Blur</span><span class="slider-val" id="blur-val">14px</span></div><input id="theme-blur" class="mr-slider" type="range" min="0" max="32" value="14" oninput="applyTheme()"></div>
               </div>
@@ -520,14 +491,34 @@
           </div>
 
           <div class="settings-pane" id="spane-community">
-            <div class="settings-discord-footer">
+            <div class="settings-discord-footer" style="margin-bottom:14px;">
               <div class="settings-discord-meta">
                 <div class="settings-discord-badge">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="filter:drop-shadow(0 0 7px rgba(255,255,255,0.75));"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0A13.7 13.7 0 0 0 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.6.2 18.2a20 20 0 0 0 6.1 3.1 14.8 14.8 0 0 0 1.3-2.1 12.9 12.9 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a20 20 0 0 0 6.1-3.1c.5-5.3-.8-9.8-3.5-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Zm8 0c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Z"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0A13.7 13.7 0 0 0 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.6.2 18.2a20 20 0 0 0 6.1 3.1 14.8 14.8 0 0 0 1.3-2.1 12.9 12.9 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a20 20 0 0 0 6.1-3.1c.5-5.3-.8-9.8-3.5-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Zm8 0c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Z"/></svg>
                 </div>
                 <div><div style="font-weight:700;">Glaxist Community Discord</div><div style="font-size:12px;color:var(--muted);" id="settings-discord-url">discord.gg/v4hBkPauQ2</div></div>
               </div>
               <button type="button" class="discord-pill" onclick="openDiscord()">Join Discord</button>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top:0;">GitHub News Feed</h3>
+              <div class="field">
+                <label>Raw GitHub JSON URL (e.g. https://raw.githubusercontent.com/&lt;user&gt;/&lt;repo&gt;/main/news.json)</label>
+                <div class="row">
+                  <input id="gh-news-url" placeholder="https://raw.githubusercontent.com/..." style="flex:1;">
+                  <button class="primary" onclick="saveAndFetchNews()">Fetch news</button>
+                </div>
+              </div>
+              <div id="gh-news-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+              <details>
+                <summary style="cursor:pointer;color:var(--muted);font-size:12px;">Publish helper: draft a news entry to commit to GitHub</summary>
+                <div class="row" style="margin-top:10px;">
+                  <input id="news-title" placeholder="Update title" style="flex:1;">
+                  <button class="ghost" onclick="buildNewsDraft()">Generate JSON</button>
+                </div>
+                <textarea id="news-draft" style="margin-top:8px;" placeholder='[{"title":"v1.2 Live","date":"2026-12-26","body":"Added map installer"}]'></textarea>
+              </details>
             </div>
           </div>
         </section>
@@ -555,6 +546,51 @@
     let serversCache = { sponsored: [], community: [] };
     let skinDataUrl = '', skinViewer = null, bgDataUrl = '', toastTimer = null;
 
+    /* Custom Glass Select Registry */
+    const selectStore = new Map();
+    let activeSelectId = null;
+
+    function setSelectOptions(id, options, preferredValue) {
+      const el = $(id); if (!el) return;
+      const prev = preferredValue !== undefined ? preferredValue : el.dataset.value;
+      const list = (options && options.length) ? options : [{ value: '', label: 'No instances' }];
+      const match = list.find(o => String(o.value) === String(prev)) || list[0];
+      selectStore.set(id, { options: list, value: match.value });
+      el.dataset.value = match.value;
+      el.innerHTML = `<button type="button" class="g-select-btn"><span>${match.label}</span><span>▾</span></button>`;
+      el.querySelector('.g-select-btn').onclick = e => { e.stopPropagation(); toggleSelectMenu(id, el.querySelector('.g-select-btn')); };
+    }
+
+    function getSelectValue(id) { return $(id)?.dataset.value ?? ''; }
+
+    function toggleSelectMenu(id, btn) {
+      const menu = $('g-select-menu');
+      if (activeSelectId === id && menu.classList.contains('open')) { menu.classList.remove('open'); activeSelectId = null; return; }
+      const entry = selectStore.get(id); if (!entry) return;
+      activeSelectId = id;
+      menu.innerHTML = '';
+      for (const opt of entry.options) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'g-select-item' + (String(opt.value) === String(entry.value) ? ' active' : '');
+        b.textContent = opt.label;
+        b.onclick = () => {
+          setSelectOptions(id, entry.options, opt.value);
+          menu.classList.remove('open');
+          if (id === 'sel-kind') searchVersions();
+          if (id === 'sel-explore-source' || id === 'sel-explore-loader') exploreSearch();
+          if (id === 'sel-skin-model') rebuild3dViewer();
+        };
+        menu.appendChild(b);
+      }
+      const rect = btn.getBoundingClientRect();
+      menu.style.left = Math.min(rect.left, window.innerWidth - 190) + 'px';
+      menu.style.top = (rect.bottom + 6) + 'px';
+      menu.style.minWidth = Math.max(rect.width, 160) + 'px';
+      menu.classList.add('open');
+    }
+    document.addEventListener('click', () => { $('g-select-menu').classList.remove('open'); activeSelectId = null; });
+
     function hexToRgb(hex) {
       const clean = (hex || '#0e111d').replace('#', '');
       const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
@@ -565,8 +601,7 @@
     function notify(msg) {
       const el = $('toast'); el.textContent = msg; el.classList.add('show');
       if ($('status')) $('status').textContent = msg;
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
     function toWebViewUrl(src) {
@@ -580,16 +615,8 @@
       const custom = customIcons[tab.id];
       if (custom) {
         const trimmed = custom.trim();
-        if (trimmed.startsWith('<svg')) {
-          const wrap = document.createElement('div'); wrap.innerHTML = trimmed;
-          const svg = wrap.querySelector('svg');
-          if (svg) { svg.style.width = '18px'; svg.style.height = '18px'; return svg; }
-        }
-        if (/^(https?:|data:|blob:|file:)/i.test(trimmed) || /[\\/]/.test(trimmed)) {
-          const img = document.createElement('img'); img.src = toWebViewUrl(trimmed);
-          img.style.width = '18px'; img.style.height = '18px'; img.style.objectFit = 'contain';
-          return img;
-        }
+        if (trimmed.startsWith('<svg')) { const wrap = document.createElement('div'); wrap.innerHTML = trimmed; const svg = wrap.querySelector('svg'); if (svg) { svg.style.width = '18px'; svg.style.height = '18px'; return svg; } }
+        if (/^(https?:|data:|blob:|file:)/i.test(trimmed) || /[\\/]/.test(trimmed)) { const img = document.createElement('img'); img.src = toWebViewUrl(trimmed); img.style.width = '18px'; img.style.height = '18px'; img.style.objectFit = 'contain'; return img; }
         const span = document.createElement('span'); span.innerHTML = svgIcon(trimmed); return span.firstChild;
       }
       const span = document.createElement('span'); span.innerHTML = svgIcon(tab.path); return span.firstChild;
@@ -599,8 +626,7 @@
       const nav = $('nav'); nav.innerHTML = '';
       for (const t of TABS) {
         const btn = document.createElement('button');
-        btn.className = 'nav-btn' + (t.id === currentTab ? ' active' : '');
-        btn.dataset.tab = t.id;
+        btn.className = 'nav-btn' + (t.id === currentTab ? ' active' : ''); btn.dataset.tab = t.id;
         const iconSpan = document.createElement('span'); iconSpan.className = 'nav-icon'; iconSpan.appendChild(renderIconNode(t));
         const label = document.createElement('span'); label.textContent = t.label;
         btn.append(iconSpan, label); btn.onclick = () => switchTab(t.id); nav.appendChild(btn);
@@ -612,10 +638,7 @@
       currentTab = id;
       const navId = id === 'manage' ? 'instances' : id;
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === navId));
-      document.querySelectorAll('.tab-panel').forEach(p => {
-        p.classList.remove('active');
-        if (p.id === 'tab-' + id) { void p.offsetWidth; p.classList.add('active'); }
-      });
+      document.querySelectorAll('.tab-panel').forEach(p => { p.classList.remove('active'); if (p.id === 'tab-' + id) { void p.offsetWidth; p.classList.add('active'); } });
       const meta = TABS.find(t => t.id === id);
       $('page-title').textContent = id === 'manage' ? (activeInstance ? `Manage · ${activeInstance.name}` : 'Manage Instance') : (meta ? meta.label : id);
       if (id === 'explore' && !$('explore-results').children.length) exploreSearch();
@@ -624,28 +647,16 @@
 
     function switchSettingsPane(pane) {
       document.querySelectorAll('#settings-subtabs .subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.spane === pane));
-      document.querySelectorAll('.settings-pane').forEach(p => {
-        p.classList.remove('active');
-        if (p.id === 'spane-' + pane) { void p.offsetWidth; p.classList.add('active'); }
-      });
+      document.querySelectorAll('.settings-pane').forEach(p => { p.classList.remove('active'); if (p.id === 'spane-' + pane) { void p.offsetWidth; p.classList.add('active'); } });
     }
 
-    function openDiscord() {
-      if (hasApi() && pywebview.api.open_discord) pywebview.api.open_discord();
-      else window.open(discordUrl, '_blank', 'noopener');
-    }
+    function openDiscord() { if (hasApi() && pywebview.api.open_discord) pywebview.api.open_discord(); else window.open(discordUrl, '_blank', 'noopener'); }
 
     function pickFileNative(mode, onPicked) {
-      if (hasApi() && pywebview.api.pick_file) {
-        pywebview.api.pick_file(mode).then(res => { if (res) onPicked(res); });
-        return;
-      }
+      if (hasApi() && pywebview.api.pick_file) { pywebview.api.pick_file(mode).then(res => { if (res) onPicked(res); }); return; }
       const inp = $('fallback-file');
       inp.accept = mode === 'font' ? '.ttf,.otf,.woff2' : (mode === 'audio' ? 'audio/*' : (mode === 'mc_asset' ? '.jar,.zip,.mrpack' : 'image/*'));
-      inp.onchange = () => {
-        const f = inp.files[0]; if (!f) return;
-        const r = new FileReader(); r.onload = () => onPicked({ path: f.name, name: f.name, data_url: r.result }); r.readAsDataURL(f);
-      };
+      inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => onPicked({ path: f.name, name: f.name, data_url: r.result }); r.readAsDataURL(f); };
       inp.click();
     }
 
@@ -656,45 +667,26 @@
         const tdName = document.createElement('td'); tdName.textContent = t.label;
         const tdPrev = document.createElement('td'); tdPrev.appendChild(renderIconNode(t));
         const tdInput = document.createElement('td');
-        const inp = document.createElement('input');
-        inp.value = (customIcons[t.id] || '').startsWith('data:') ? '[local image]' : (customIcons[t.id] || '');
+        const inp = document.createElement('input'); inp.value = (customIcons[t.id] || '').startsWith('data:') ? '[local image]' : (customIcons[t.id] || '');
         inp.placeholder = 'SVG path, <svg>, or URL'; inp.style.width = '100%';
         inp.onchange = () => { customIcons[t.id] = inp.value.trim(); localStorage.setItem('glaxist_icons', JSON.stringify(customIcons)); renderNav(); };
         tdInput.appendChild(inp);
-        const tdFile = document.createElement('td');
-        const btnPick = document.createElement('button'); btnPick.type = 'button'; btnPick.className = 'ghost'; btnPick.textContent = 'Browse';
+        const tdFile = document.createElement('td'); const btnPick = document.createElement('button'); btnPick.type = 'button'; btnPick.className = 'ghost'; btnPick.textContent = 'Browse';
         btnPick.onclick = () => pickFileNative('image', res => { const val = res.data_url || res.path || ''; if (!val) return; customIcons[t.id] = val; localStorage.setItem('glaxist_icons', JSON.stringify(customIcons)); renderNav(); });
         tdFile.appendChild(btnPick);
-        const tdReset = document.createElement('td');
-        const btn = document.createElement('button'); btn.className = 'ghost'; btn.textContent = 'Reset';
+        const tdReset = document.createElement('td'); const btn = document.createElement('button'); btn.className = 'ghost'; btn.textContent = 'Reset';
         btn.onclick = () => { delete customIcons[t.id]; localStorage.setItem('glaxist_icons', JSON.stringify(customIcons)); renderNav(); };
-        tdReset.appendChild(btn);
-        tr.append(tdName, tdPrev, tdInput, tdFile, tdReset); tbody.appendChild(tr);
+        tdReset.appendChild(btn); tr.append(tdName, tdPrev, tdInput, tdFile, tdReset); tbody.appendChild(tr);
       }
     }
 
     function setAvatarView(dataUrl) {
-      const img = $('avatar-img'), fb = $('avatar-fallback');
-      const name = ($('user').value || 'Glaxist').trim() || 'Glaxist';
-      fb.textContent = name[0].toUpperCase();
+      const img = $('avatar-img'), fb = $('avatar-fallback'); const name = ($('user').value || 'Glaxist').trim() || 'Glaxist'; fb.textContent = name[0].toUpperCase();
       if (dataUrl) { img.src = toWebViewUrl(dataUrl); img.style.display = 'block'; fb.style.display = 'none'; localStorage.setItem('glaxist_avatar', dataUrl); }
       else { img.style.display = 'none'; fb.style.display = 'inline'; localStorage.removeItem('glaxist_avatar'); }
     }
-
-    function pickAvatar() {
-      pickFileNative('image', async res => {
-        const val = res.data_url || res.path || ''; if (!val) return;
-        setAvatarView(val);
-        if (hasApi() && pywebview.api.set_avatar) { const saved = await pywebview.api.set_avatar(val); if (saved) setAvatarView(saved); }
-        notify('Profile picture updated');
-      });
-    }
-
-    async function clearAvatar() {
-      setAvatarView('');
-      if (hasApi() && pywebview.api.clear_avatar) await pywebview.api.clear_avatar();
-      notify('Avatar removed');
-    }
+    function pickAvatar() { pickFileNative('image', async res => { const val = res.data_url || res.path || ''; if (!val) return; setAvatarView(val); if (hasApi() && pywebview.api.set_avatar) { const saved = await pywebview.api.set_avatar(val); if (saved) setAvatarView(saved); } notify('Profile picture updated'); }); }
+    async function clearAvatar() { setAvatarView(''); if (hasApi() && pywebview.api.clear_avatar) await pywebview.api.clear_avatar(); notify('Avatar removed'); }
 
     function syncSlider(el, valId, suffix) {
       const min = Number(el.min || 0), max = Number(el.max || 100), val = Number(el.value || 0);
@@ -704,32 +696,18 @@
 
     function applyTheme() {
       const root = document.documentElement.style;
-      const surfAlphaEl = $('theme-surface-alpha'), inpAlphaEl = $('theme-input-alpha');
-      const radiusEl = $('theme-radius'), blurEl = $('theme-blur');
-      syncSlider(surfAlphaEl, 'surface-alpha-val', '%');
-      syncSlider(inpAlphaEl, 'input-alpha-val', '%');
-      syncSlider(radiusEl, 'radius-val', 'px');
-      syncSlider(blurEl, 'blur-val', 'px');
-
-      root.setProperty('--accent', $('theme-accent').value);
-      root.setProperty('--bg-glow', $('theme-glow').value);
-      root.setProperty('--surface-rgb', hexToRgb($('theme-surface').value));
-      root.setProperty('--input-rgb', hexToRgb($('theme-input').value));
-      root.setProperty('--surface-alpha', (Number(surfAlphaEl.value) / 100).toFixed(2));
-      root.setProperty('--input-alpha', (Number(inpAlphaEl.value) / 100).toFixed(2));
-      root.setProperty('--radius', radiusEl.value + 'px');
-      root.setProperty('--glass-blur', blurEl.value + 'px');
-
-      const rawBg = $('bg-url').value.trim();
-      const effectiveBg = bgDataUrl || toWebViewUrl(rawBg);
+      const surfAlphaEl = $('theme-surface-alpha'), inpAlphaEl = $('theme-input-alpha'), radiusEl = $('theme-radius'), blurEl = $('theme-blur');
+      syncSlider(surfAlphaEl, 'surface-alpha-val', '%'); syncSlider(inpAlphaEl, 'input-alpha-val', '%');
+      syncSlider(radiusEl, 'radius-val', 'px'); syncSlider(blurEl, 'blur-val', 'px');
+      root.setProperty('--accent', $('theme-accent').value); root.setProperty('--bg-glow', $('theme-glow').value);
+      root.setProperty('--surface-rgb', hexToRgb($('theme-surface').value)); root.setProperty('--input-rgb', hexToRgb($('theme-input').value));
+      root.setProperty('--surface-alpha', (Number(surfAlphaEl.value) / 100).toFixed(2)); root.setProperty('--input-alpha', (Number(inpAlphaEl.value) / 100).toFixed(2));
+      root.setProperty('--radius', radiusEl.value + 'px'); root.setProperty('--glass-blur', blurEl.value + 'px');
+      const rawBg = $('bg-url').value.trim(), effectiveBg = bgDataUrl || toWebViewUrl(rawBg);
       const vid = $('bg-media'), layer = $('bg-layer');
-      if (effectiveBg && /\.(mp4|webm|ogg)(\?|$)/i.test(rawBg || effectiveBg)) {
-        vid.src = effectiveBg; vid.style.display = 'block'; layer.style.backgroundImage = 'none';
-      } else if (effectiveBg) {
-        vid.style.display = 'none'; layer.style.backgroundImage = `url("${effectiveBg.replace(/"/g, '%22')}")`;
-      } else {
-        vid.style.display = 'none'; layer.style.backgroundImage = '';
-      }
+      if (effectiveBg && /\.(mp4|webm|ogg)(\?|$)/i.test(rawBg || effectiveBg)) { vid.src = effectiveBg; vid.style.display = 'block'; layer.style.backgroundImage = 'none'; }
+      else if (effectiveBg) { vid.style.display = 'none'; layer.style.backgroundImage = `url("${effectiveBg.replace(/"/g, '%22')}")`; }
+      else { vid.style.display = 'none'; layer.style.backgroundImage = ''; }
     }
 
     function pickThemeAsset(kind) {
@@ -745,10 +723,8 @@
 
     function saveTheme() {
       const preset = {
-        accent: $('theme-accent').value, glow: $('theme-glow').value,
-        surface: $('theme-surface').value, input: $('theme-input').value,
-        surfaceAlpha: $('theme-surface-alpha').value, inputAlpha: $('theme-input-alpha').value,
-        radius: $('theme-radius').value, blur: $('theme-blur').value,
+        accent: $('theme-accent').value, glow: $('theme-glow').value, surface: $('theme-surface').value, input: $('theme-input').value,
+        surfaceAlpha: $('theme-surface-alpha').value, inputAlpha: $('theme-input-alpha').value, radius: $('theme-radius').value, blur: $('theme-blur').value,
         bgUrl: $('bg-url').value, bgDataUrl, fontUrl: $('font-url').value, soundUrl: $('sound-url').value
       };
       try { localStorage.setItem('glaxist_theme', JSON.stringify(preset)); } catch (_) {}
@@ -758,12 +734,9 @@
 
     function resetTheme() {
       localStorage.removeItem('glaxist_theme'); bgDataUrl = '';
-      $('theme-accent').value = '#1bd96a'; $('theme-glow').value = '#2a1b55';
-      $('theme-surface').value = '#0e111d'; $('theme-input').value = '#121624';
-      $('theme-surface-alpha').value = '42'; $('theme-input-alpha').value = '52';
-      $('theme-radius').value = '14'; $('theme-blur').value = '14';
-      $('bg-url').value = ''; $('font-url').value = ''; $('sound-url').value = '';
-      applyTheme(); notify('Theme reset');
+      $('theme-accent').value = '#1bd96a'; $('theme-glow').value = '#2a1b55'; $('theme-surface').value = '#0e111d'; $('theme-input').value = '#121624';
+      $('theme-surface-alpha').value = '42'; $('theme-input-alpha').value = '56'; $('theme-radius').value = '14'; $('theme-blur').value = '14';
+      $('bg-url').value = ''; $('font-url').value = ''; $('sound-url').value = ''; applyTheme(); notify('Theme reset');
     }
 
     function loadSavedTheme() {
@@ -771,32 +744,49 @@
         const p = JSON.parse(localStorage.getItem('glaxist_theme') || '{}');
         if (p.accent) $('theme-accent').value = p.accent; if (p.glow) $('theme-glow').value = p.glow;
         if (p.surface) $('theme-surface').value = p.surface; if (p.input) $('theme-input').value = p.input;
-        if (p.surfaceAlpha != null) $('theme-surface-alpha').value = p.surfaceAlpha;
-        if (p.inputAlpha != null) $('theme-input-alpha').value = p.inputAlpha;
+        if (p.surfaceAlpha != null) $('theme-surface-alpha').value = p.surfaceAlpha; if (p.inputAlpha != null) $('theme-input-alpha').value = p.inputAlpha;
         if (p.radius) $('theme-radius').value = p.radius; if (p.blur) $('theme-blur').value = p.blur;
         if (p.bgUrl) $('bg-url').value = p.bgUrl; if (p.bgDataUrl) bgDataUrl = p.bgDataUrl;
-        if (p.fontUrl) $('font-url').value = p.fontUrl; if (p.soundUrl) $('sound-url').value = p.soundUrl;
-        applyTheme();
+        if (p.fontUrl) $('font-url').value = p.fontUrl; if (p.soundUrl) $('sound-url').value = p.soundUrl; applyTheme();
       } catch (_) {}
     }
 
-    async function updateOfflineUuidPreview() {
-      const name = ($('user').value || 'Glaxist').trim() || 'Glaxist';
-      if (hasApi() && pywebview.api.offline_uuid) $('uuid-preview').textContent = 'UUID: ' + await pywebview.api.offline_uuid(name);
+    async function saveAndFetchNews() {
+      const url = $('gh-news-url').value.trim();
+      localStorage.setItem('glaxist_news_url', url);
+      const box = $('gh-news-list');
+      if (!url) { box.innerHTML = '<div style="color:var(--muted);font-size:12px;">Paste a raw GitHub JSON URL to load community news.</div>'; return; }
+      box.innerHTML = '<div style="color:var(--muted);font-size:12px;">Fetching from GitHub...</div>';
+      try {
+        const r = await fetch(url, { cache: 'no-store' });
+        const items = await r.json();
+        box.innerHTML = '';
+        for (const n of (Array.isArray(items) ? items : [])) {
+          const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
+          card.innerHTML = `<div style="font-weight:700;">${n.title || 'Update'} <span style="font-size:11px;color:var(--muted);">${n.date || ''}</span></div><div style="font-size:13px;color:var(--muted);margin-top:4px;">${n.body || ''}</div>`;
+          box.appendChild(card);
+        }
+        notify('GitHub news loaded');
+      } catch (e) { box.innerHTML = `<div style="color:#fca5a5;font-size:12px;">Failed to load news: ${e.message || e}</div>`; }
     }
 
+    function buildNewsDraft() {
+      const title = ($('news-title').value || 'Launcher Update').trim();
+      let arr = [];
+      try { arr = JSON.parse($('news-draft').value || '[]'); if (!Array.isArray(arr)) arr = []; } catch (_) { arr = []; }
+      arr.unshift({ title, date: new Date().toISOString().slice(0, 10), body: 'Posted from Glaxist Community tab.' });
+      $('news-draft').value = JSON.stringify(arr, null, 2);
+      navigator.clipboard?.writeText($('news-draft').value);
+      notify('News JSON drafted & copied');
+    }
+
+    async function updateOfflineUuidPreview() { const name = ($('user').value || 'Glaxist').trim() || 'Glaxist'; if (hasApi() && pywebview.api.offline_uuid) $('uuid-preview').textContent = 'UUID: ' + await pywebview.api.offline_uuid(name); }
     async function searchVersions() {
       if (!hasApi() || !pywebview.api.versions) return;
-      const list = await pywebview.api.versions($('q').value, $('kind').value);
-      $('ver').replaceChildren(...list.map(v => new Option(v)));
+      const list = await pywebview.api.versions($('q').value, getSelectValue('sel-kind'));
+      setSelectOptions('sel-ver', list.map(v => ({ value: v, label: v })));
     }
-
-    async function createInstance() {
-      if (!hasApi() || !pywebview.api.create) return;
-      notify('Creating instance...');
-      await pywebview.api.create($('name').value, $('ver').value, $('loader').value);
-      await refreshState(); notify('Instance created');
-    }
+    async function createInstance() { if (!hasApi() || !pywebview.api.create) return; notify('Creating instance...'); await pywebview.api.create($('name').value, getSelectValue('sel-ver'), getSelectValue('sel-loader')); await refreshState(); notify('Instance created'); }
 
     async function refreshState() {
       if (!hasApi() || !pywebview.api.state) return;
@@ -806,32 +796,19 @@
       if (s.user && !$('user').dataset.dirty) $('user').value = s.user;
       if (s.status) $('status').textContent = s.status;
       if (s.settings && s.settings.ram_mb) $('ram-mb').value = s.settings.ram_mb;
-      setAvatarView(s.avatar || localStorage.getItem('glaxist_avatar') || '');
-      await updateOfflineUuidPreview();
-
+      setAvatarView(s.avatar || localStorage.getItem('glaxist_avatar') || ''); await updateOfflineUuidPreview();
       const instances = s.instances || [];
-      for (const id of ['explore-target', 'server-target', 'upload-target', 'skin-target']) {
-        const sel = $(id), prev = sel.value;
-        sel.replaceChildren(...instances.map(i => new Option(`${i.name} (${i.version} ${i.loader})`, i.id)));
-        if (prev) sel.value = prev;
-      }
-
+      const instOpts = instances.map(i => ({ value: i.id, label: `${i.name} (${i.version} ${i.loader})` }));
+      for (const id of ['sel-explore-target', 'sel-server-target', 'sel-upload-target', 'sel-skin-target']) setSelectOptions(id, instOpts);
       const grid = $('instances-grid'); grid.innerHTML = '';
       for (const inst of instances) {
         const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
-        const logoHtml = inst.logo
-          ? `<img class="inst-logo" src="${toWebViewUrl(inst.logo)}" alt="">`
-          : `<div class="inst-logo" style="display:flex;align-items:center;justify-content:center;font-weight:700;">${(inst.name || 'M')[0].toUpperCase()}</div>`;
+        const logoHtml = inst.logo ? `<img class="inst-logo" src="${toWebViewUrl(inst.logo)}" alt="">` : `<div class="inst-logo" style="display:flex;align-items:center;justify-content:center;font-weight:700;">${(inst.name || 'M')[0].toUpperCase()}</div>`;
         card.innerHTML = `<div class="row" style="gap:10px;margin-bottom:12px;">${logoHtml}<div style="min-width:0;flex:1;"><div style="font-weight:700;">${inst.name}</div><div style="font-size:12px;color:var(--muted);">${inst.version} · ${inst.loader} · ${inst.ram || 4096}MB</div></div></div><div class="row"></div>`;
         const row = card.querySelector('.row:last-child');
         const playBtn = document.createElement('button'); playBtn.className = 'primary'; playBtn.textContent = 'Play'; playBtn.onclick = () => pywebview.api.play(inst.id, $('user').value || 'Glaxist');
         const mgrBtn = document.createElement('button'); mgrBtn.textContent = 'Manage'; mgrBtn.onclick = () => openManagePage(inst);
-        const logoBtn = document.createElement('button'); logoBtn.className = 'ghost'; logoBtn.textContent = 'Logo';
-        logoBtn.onclick = () => pickFileNative('image', async res => {
-          const val = res.data_url || res.path || ''; if (!val) return;
-          await pywebview.api.set_instance_logo(inst.id, val);
-          await refreshState(); notify('Instance logo updated');
-        });
+        const logoBtn = document.createElement('button'); logoBtn.className = 'ghost'; logoBtn.textContent = 'Logo'; logoBtn.onclick = () => pickFileNative('image', async res => { const val = res.data_url || res.path || ''; if (!val) return; await pywebview.api.set_instance_logo(inst.id, val); await refreshState(); notify('Instance logo updated'); });
         const folderBtn = document.createElement('button'); folderBtn.className = 'ghost'; folderBtn.textContent = 'Folder'; folderBtn.onclick = () => pywebview.api.open_folder(inst.id);
         row.append(playBtn, mgrBtn, logoBtn, folderBtn); grid.appendChild(card);
       }
@@ -844,37 +821,20 @@
       $('mgr-pane-options').style.display = sub === 'options' ? 'block' : 'none';
       if (sub === 'logs') reloadInstanceLog();
     }
-
-    function pickManageBucket(bucket) {
-      manageBucket = bucket;
-      document.querySelectorAll('#mgr-pills button').forEach(b => b.classList.toggle('primary', b.dataset.bucket === bucket));
-      renderManageTable();
-    }
+    function pickManageBucket(bucket) { manageBucket = bucket; document.querySelectorAll('#mgr-pills button').forEach(b => b.classList.toggle('primary', b.dataset.bucket === bucket)); renderManageTable(); }
 
     async function openManagePage(inst) {
       activeInstance = inst;
-      $('mgr-title').textContent = inst.name;
-      $('mgr-meta').textContent = `${inst.loader || 'vanilla'} · ${inst.version} · ${inst.ram || 4096}MB`;
-      $('mgr-path').textContent = inst.dir || inst.id;
-      $('mgr-ram').value = inst.ram || 4096;
-      $('mgr-loader').value = inst.loader || 'vanilla';
-      const logo = $('mgr-logo');
-      if (inst.logo) { logo.src = toWebViewUrl(inst.logo); logo.style.display = 'block'; } else { logo.style.display = 'none'; }
+      $('mgr-title').textContent = inst.name; $('mgr-meta').textContent = `${inst.loader || 'vanilla'} · ${inst.version} · ${inst.ram || 4096}MB`; $('mgr-path').textContent = inst.dir || inst.id;
+      $('mgr-ram').value = inst.ram || 4096; setSelectOptions('sel-mgr-loader', [{value:'vanilla',label:'vanilla'},{value:'fabric',label:'fabric'},{value:'quilt',label:'quilt'},{value:'forge',label:'forge'},{value:'neoforge',label:'neoforge'}], inst.loader || 'vanilla');
+      const logo = $('mgr-logo'); if (inst.logo) { logo.src = toWebViewUrl(inst.logo); logo.style.display = 'block'; } else { logo.style.display = 'none'; }
       $('mgr-play-btn').onclick = () => pywebview.api.play(inst.id, $('user').value || 'Glaxist');
       $('mgr-folder-btn').onclick = () => pywebview.api.open_folder(inst.id);
-      $('mgr-logo-btn').onclick = () => pickFileNative('image', async res => {
-        const val = res.data_url || res.path || ''; if (!val) return;
-        await pywebview.api.set_instance_logo(inst.id, val);
-        await refreshState(); openManagePage({ ...inst, logo: val });
-      });
+      $('mgr-logo-btn').onclick = () => pickFileNative('image', async res => { const val = res.data_url || res.path || ''; if (!val) return; await pywebview.api.set_instance_logo(inst.id, val); await refreshState(); openManagePage({ ...inst, logo: val }); });
       switchTab('manage'); switchManageSub('content'); await reloadManageContents();
     }
 
-    async function reloadManageContents() {
-      if (!activeInstance || !hasApi() || !pywebview.api.instance_contents) return;
-      manageContents = await pywebview.api.instance_contents(activeInstance.id) || {};
-      renderManageTable();
-    }
+    async function reloadManageContents() { if (!activeInstance || !hasApi() || !pywebview.api.instance_contents) return; manageContents = await pywebview.api.instance_contents(activeInstance.id) || {}; renderManageTable(); }
 
     function renderManageTable() {
       const tbody = $('mgr-table-body'); tbody.innerHTML = '';
@@ -882,42 +842,25 @@
       const list = (manageContents[manageBucket] || []).filter(it => !q || (it.label || it.name || '').toLowerCase().includes(q));
       if (!list.length) { tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No items in ${manageBucket}.</td></tr>`; return; }
       for (const it of list) {
-        const tr = document.createElement('tr');
-        const canToggle = manageBucket !== 'saves';
+        const tr = document.createElement('tr'); const canToggle = manageBucket !== 'saves';
         const tdName = document.createElement('td'); tdName.innerHTML = `<strong>${it.label || it.name}</strong><div style="font-size:11px;color:var(--muted);">${it.name}</div>`;
         const tdType = document.createElement('td'); tdType.innerHTML = `<span class="badge">${manageBucket}</span>`;
         const tdToggle = document.createElement('td');
         if (canToggle) {
-          const lbl = document.createElement('label'); lbl.className = 'switch';
-          const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = !!it.enabled;
+          const lbl = document.createElement('label'); lbl.className = 'switch'; const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = !!it.enabled;
           chk.onchange = async () => { await pywebview.api.toggle_item(activeInstance.id, manageBucket, it.name); await reloadManageContents(); notify(`${it.label || it.name} ${chk.checked ? 'enabled' : 'disabled'}`); };
-          const sl = document.createElement('span'); sl.className = 'switch-slider';
-          lbl.append(chk, sl); tdToggle.appendChild(lbl);
+          const sl = document.createElement('span'); sl.className = 'switch-slider'; lbl.append(chk, sl); tdToggle.appendChild(lbl);
         } else { tdToggle.textContent = 'World'; }
-        const tdAct = document.createElement('td');
-        const delBtn = document.createElement('button'); delBtn.className = 'danger'; delBtn.textContent = 'Remove';
+        const tdAct = document.createElement('td'); const delBtn = document.createElement('button'); delBtn.className = 'danger'; delBtn.textContent = 'Remove';
         delBtn.onclick = async () => { if (pywebview.api.delete_item) await pywebview.api.delete_item(activeInstance.id, manageBucket, it.name); await reloadManageContents(); notify('Removed'); };
         tdAct.appendChild(delBtn); tr.append(tdName, tdType, tdToggle, tdAct); tbody.appendChild(tr);
       }
     }
 
-    function addLocalContentToInstance() {
-      if (!activeInstance) return;
-      pickFileNative('mc_asset', async res => {
-        if (!res.path || !hasApi() || !pywebview.api.upload_file) return;
-        await pywebview.api.upload_file(activeInstance.id, manageBucket, res.path);
-        await reloadManageContents(); notify(`Installed ${res.path.split(/[\\/]/).pop()}`);
-      });
-    }
-
-    function openExploreForInstance() { if (activeInstance) $('explore-target').value = activeInstance.id; switchTab('explore'); }
+    function addLocalContentToInstance() { if (!activeInstance) return; pickFileNative('mc_asset', async res => { if (!res.path || !hasApi() || !pywebview.api.upload_file) return; await pywebview.api.upload_file(activeInstance.id, manageBucket, res.path); await reloadManageContents(); notify(`Installed ${res.path.split(/[\\/]/).pop()}`); }); }
+    function openExploreForInstance() { if (activeInstance) setSelectOptions('sel-explore-target', selectStore.get('sel-explore-target')?.options || [], activeInstance.id); switchTab('explore'); }
     async function reloadInstanceLog() { if (activeInstance && hasApi() && pywebview.api.log) $('out').textContent = await pywebview.api.log(activeInstance.id); }
-
-    async function saveInstanceManager() {
-      if (!activeInstance || !hasApi()) return;
-      await pywebview.api.update_instance_settings(activeInstance.id, Number($('mgr-ram').value || 4096), $('mgr-loader').value);
-      await refreshState(); notify('Instance settings saved');
-    }
+    async function saveInstanceManager() { if (!activeInstance || !hasApi()) return; await pywebview.api.update_instance_settings(activeInstance.id, Number($('mgr-ram').value || 4096), getSelectValue('sel-mgr-loader')); await refreshState(); notify('Instance settings saved'); }
 
     function pickCategory(cat) { exploreCategory = cat; document.querySelectorAll('#explore-pills button').forEach(b => b.classList.toggle('primary', b.dataset.cat === cat)); exploreSearch(); }
     function fmtDownloads(n) { return !n ? '0' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
@@ -925,8 +868,9 @@
     async function exploreSearch() {
       const box = $('explore-results'); box.innerHTML = '<div class="card" style="margin:0;">Loading projects...</div>';
       try {
+        const backendCat = exploreCategory === 'map' ? 'datapack' : exploreCategory;
         const res = hasApi() && pywebview.api.explore_search
-          ? await pywebview.api.explore_search($('explore-source').value, exploreCategory, $('explore-q').value, $('explore-sort').value, $('explore-ver').value.trim(), $('explore-loader').value)
+          ? await pywebview.api.explore_search(getSelectValue('sel-explore-source'), backendCat, $('explore-q').value, getSelectValue('sel-explore-sort'), $('explore-ver').value.trim(), getSelectValue('sel-explore-loader'))
           : [];
         box.innerHTML = '';
         if (!res || !res.length) { box.innerHTML = '<div class="card" style="margin:0;">No projects found.</div>'; return; }
@@ -935,44 +879,31 @@
           const chips = (item.loaders || []).map(c => `<span class="badge">${c}</span>`).join(' ');
           card.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-start;gap:14px;"><div class="row" style="align-items:flex-start;gap:12px;flex:1;min-width:0;">${item.icon ? `<img src="${item.icon}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;">` : ''}<div style="min-width:0;"><div style="font-weight:700;font-size:15px;">${item.title} <span style="font-weight:400;font-size:12px;color:var(--muted);">by ${item.author || 'Modrinth'}</span></div><div style="font-size:13px;color:var(--muted);margin:4px 0 8px;">${item.summary || ''}</div><div class="row" style="gap:6px;">${chips}<span style="font-size:12px;color:var(--muted);">${fmtDownloads(item.downloads)} downloads</span></div></div></div>${item.id ? '<button class="primary">+ Install</button>' : ''}</div>`;
           const btn = card.querySelector('button.primary');
-          if (btn) {
-            btn.onclick = async () => {
-              btn.disabled = true; btn.textContent = 'Installing...';
-              try {
-                const targetId = $('explore-target').value;
-                await pywebview.api.explore_install(item.id, targetId);
-                btn.textContent = 'Installed'; notify(`Installed ${item.title}`);
-                if (activeInstance && activeInstance.id === targetId) await reloadManageContents();
-              } catch (err) { btn.disabled = false; btn.textContent = 'Retry'; notify('Install failed: ' + (err.message || err)); }
-            };
-          }
+          if (btn) btn.onclick = async () => {
+            btn.disabled = true; btn.textContent = 'Installing...';
+            try { const targetId = getSelectValue('sel-explore-target'); await pywebview.api.explore_install(item.id, targetId); btn.textContent = 'Installed'; notify(`Installed ${item.title}`); if (activeInstance && activeInstance.id === targetId) await reloadManageContents(); }
+            catch (err) { btn.disabled = false; btn.textContent = 'Retry'; notify('Install failed: ' + (err.message || err)); }
+          };
           box.appendChild(card);
         }
       } catch (e) { box.innerHTML = `<div class="card" style="margin:0;">Search error: ${e.message || e}</div>`; }
     }
 
-    async function loadServers(forceRefresh = false) {
-      $('servers-community').innerHTML = '<div class="card" style="margin:0;">Loading servers...</div>';
-      try { if (hasApi() && pywebview.api.servers) serversCache = await pywebview.api.servers(forceRefresh); } catch (_) {}
-      renderServers();
-    }
+    async function loadServers(forceRefresh = false) { $('servers-community').innerHTML = '<div class="card" style="margin:0;">Loading servers...</div>'; try { if (hasApi() && pywebview.api.servers) serversCache = await pywebview.api.servers(forceRefresh); } catch (_) {} renderServers(); }
 
     function renderServers() {
-      const q = ($('server-q').value || '').toLowerCase();
-      const filterFn = s => !q || JSON.stringify(s).toLowerCase().includes(q);
+      const q = ($('server-q').value || '').toLowerCase(); const filterFn = s => !q || JSON.stringify(s).toLowerCase().includes(q);
       const draw = (targetId, list, sponsored, emptyMsg) => {
-        const box = $(targetId); box.innerHTML = '';
-        const items = (list || []).filter(filterFn);
+        const box = $(targetId); box.innerHTML = ''; const items = (list || []).filter(filterFn);
         if (!items.length) { box.innerHTML = `<div class="card" style="margin:0;color:var(--muted);">${emptyMsg}</div>`; return; }
         for (const s of items) {
           const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
-          const host = (s.ip || '').split(':')[0];
-          const fallbackIcon = host ? `https://api.mcstatus.io/v2/icon/${host}` : '';
+          const host = (s.ip || '').split(':')[0]; const fallbackIcon = host ? `https://api.mcstatus.io/v2/icon/${host}` : '';
           const meta = [s.ip, s.version, s.players ? `${s.players} online` : '', s.mode || 'Cracked'].filter(Boolean).join(' · ');
           card.innerHTML = `<div class="row" style="gap:10px;margin-bottom:10px;"><img class="srv-logo" src="${s.icon || fallbackIcon}" alt="" onerror="if(this.dataset.fb){this.style.display='none'}else{this.dataset.fb='1';this.src='${fallbackIcon}'}"><div style="min-width:0;flex:1;"><div class="row" style="justify-content:space-between;"><strong>${s.name}</strong>${sponsored ? '<span class="badge">Sponsored</span>' : ''}</div><div style="font-size:12px;color:var(--muted);">${meta}</div></div></div><div class="row"></div>`;
           const row = card.querySelector('.row:last-child');
           const copyBtn = document.createElement('button'); copyBtn.className = 'ghost'; copyBtn.textContent = 'Copy IP'; copyBtn.onclick = () => { navigator.clipboard?.writeText(s.ip); notify('IP copied'); };
-          const addBtn = document.createElement('button'); addBtn.className = 'primary'; addBtn.textContent = 'Add to instance'; addBtn.onclick = async () => { if (hasApi() && pywebview.api.add_server) { await pywebview.api.add_server($('server-target').value, s.name, s.ip); notify(`Added ${s.name}`); } };
+          const addBtn = document.createElement('button'); addBtn.className = 'primary'; addBtn.textContent = 'Add to instance'; addBtn.onclick = async () => { if (hasApi() && pywebview.api.add_server) { await pywebview.api.add_server(getSelectValue('sel-server-target'), s.name, s.ip); notify(`Added ${s.name}`); } };
           row.append(copyBtn, addBtn); box.appendChild(card);
         }
       };
@@ -980,51 +911,17 @@
       draw('servers-community', serversCache.community || serversCache.servers || [], false, 'No servers returned yet.');
     }
 
-    function pickUploadFile() {
-      pickFileNative('mc_asset', async res => {
-        if (!res.path) return;
-        const name = res.path.split(/[\\/]/).pop(); $('upload-file-label').textContent = name;
-        if (hasApi() && pywebview.api.upload_file) { await pywebview.api.upload_file($('upload-target').value, $('upload-type').value, res.path); notify(`Imported ${name}`); }
-      });
-    }
+    function pickUploadFile() { pickFileNative('mc_asset', async res => { if (!res.path) return; const name = res.path.split(/[\\/]/).pop(); $('upload-file-label').textContent = name; if (hasApi() && pywebview.api.upload_file) { await pywebview.api.upload_file(getSelectValue('sel-upload-target'), getSelectValue('sel-upload-type'), res.path); notify(`Imported ${name}`); } }); }
+    async function handleUploadFiles(files) { if (!files || !files.length) return; for (const f of files) { if (hasApi() && pywebview.api.upload_file && f.path) await pywebview.api.upload_file(getSelectValue('sel-upload-target'), getSelectValue('sel-upload-type'), f.path); } $('upload-file-label').textContent = files[0].name; notify(`Imported ${files.length} file(s)`); }
 
-    async function handleUploadFiles(files) {
-      if (!files || !files.length) return;
-      for (const f of files) { if (hasApi() && pywebview.api.upload_file && f.path) await pywebview.api.upload_file($('upload-target').value, $('upload-type').value, f.path); }
-      $('upload-file-label').textContent = files[0].name; notify(`Imported ${files.length} file(s)`);
-    }
-
-    function pickSkinFile() {
-      pickFileNative('image', res => {
-        const val = res.data_url || res.path || ''; if (!val) return;
-        skinDataUrl = toWebViewUrl(val);
-        const name = (res.path || res.name || 'skin.png').split(/[\\/]/).pop();
-        $('skin-file-label').textContent = name; $('skin-info').textContent = name; rebuild3dViewer();
-      });
-    }
-
+    function pickSkinFile() { pickFileNative('image', res => { const val = res.data_url || res.path || ''; if (!val) return; skinDataUrl = toWebViewUrl(val); const name = (res.path || res.name || 'skin.png').split(/[\\/]/).pop(); $('skin-file-label').textContent = name; $('skin-info').textContent = name; rebuild3dViewer(); }); }
     function rebuild3dViewer() {
-      if (!skinDataUrl) return;
-      const model = $('skin-model').value === 'slim' ? 'slim' : 'default';
-      if (window.skinview3d) {
-        $('skin-img').style.display = 'none'; $('skin-canvas').style.display = 'block';
-        if (!skinViewer) skinViewer = new skinview3d.SkinViewer({ canvas: $('skin-canvas'), width: 240, height: 280, skin: skinDataUrl, model });
-        else skinViewer.loadSkin(skinDataUrl, { model });
-      } else { $('skin-canvas').style.display = 'none'; $('skin-img').style.display = 'block'; $('skin-img').src = skinDataUrl; }
+      if (!skinDataUrl) return; const model = getSelectValue('sel-skin-model') === 'slim' ? 'slim' : 'default';
+      if (window.skinview3d) { $('skin-img').style.display = 'none'; $('skin-canvas').style.display = 'block'; if (!skinViewer) skinViewer = new skinview3d.SkinViewer({ canvas: $('skin-canvas'), width: 240, height: 280, skin: skinDataUrl, model }); else skinViewer.loadSkin(skinDataUrl, { model }); }
+      else { $('skin-canvas').style.display = 'none'; $('skin-img').style.display = 'block'; $('skin-img').src = skinDataUrl; }
     }
-
-    async function injectSkin() {
-      if (!skinDataUrl) return;
-      if (hasApi() && pywebview.api.inject_skin) await pywebview.api.inject_skin($('skin-target').value, skinDataUrl, $('skin-model').value);
-      notify('Skin injected into single-player');
-    }
-
-    async function saveGeneral() {
-      const cfg = { ram_mb: Number($('ram-mb').value || 4096), curseforge_key: $('cf-key').value.trim() };
-      if (hasApi() && pywebview.api.save_settings) await pywebview.api.save_settings(cfg);
-      notify('Settings saved');
-    }
-
+    async function injectSkin() { if (!skinDataUrl) return; if (hasApi() && pywebview.api.inject_skin) await pywebview.api.inject_skin(getSelectValue('sel-skin-target'), skinDataUrl, getSelectValue('sel-skin-model')); notify('Skin injected'); }
+    async function saveGeneral() { const cfg = { ram_mb: Number($('ram-mb').value || 4096), curseforge_key: $('cf-key').value.trim() }; if (hasApi() && pywebview.api.save_settings) await pywebview.api.save_settings(cfg); notify('Settings saved'); }
     async function checkUpdate() { if (hasApi() && pywebview.api.check_update) notify(await pywebview.api.check_update()); }
 
     const dz = $('dropzone');
@@ -1032,19 +929,24 @@
     dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
     dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleUploadFiles(e.dataTransfer.files); });
 
+    setSelectOptions('sel-kind', [{value:'release',label:'release'},{value:'snapshot',label:'snapshot'},{value:'old_beta',label:'old_beta'},{value:'old_alpha',label:'old_alpha'}], 'release');
+    setSelectOptions('sel-loader', [{value:'vanilla',label:'vanilla'},{value:'fabric',label:'fabric'},{value:'quilt',label:'quilt'},{value:'forge',label:'forge'},{value:'neoforge',label:'neoforge'}], 'vanilla');
+    setSelectOptions('sel-explore-source', [{value:'modrinth',label:'Modrinth'},{value:'curseforge',label:'CurseForge'},{value:'pmc',label:'Planet Minecraft'}], 'modrinth');
+    setSelectOptions('sel-explore-sort', [{value:'relevance',label:'Relevance'},{value:'downloads',label:'Downloads'},{value:'newest',label:'Newest'},{value:'updated',label:'Recently updated'}], 'relevance');
+    setSelectOptions('sel-explore-loader', [{value:'',label:'Any'},{value:'fabric',label:'Fabric'},{value:'neoforge',label:'NeoForge'},{value:'forge',label:'Forge'},{value:'quilt',label:'Quilt'}], '');
+    setSelectOptions('sel-upload-type', [{value:'mods',label:'Mods (.jar)'},{value:'saves',label:'Maps (.zip)'},{value:'resourcepacks',label:'Resource Packs'},{value:'shaderpacks',label:'Shaders'},{value:'datapacks',label:'Data Packs'},{value:'modpacks',label:'Modpacks'}], 'mods');
+    setSelectOptions('sel-skin-model', [{value:'classic',label:'Classic'},{value:'slim',label:'Slim'}], 'classic');
+
     $('ico-update').innerHTML = svgIcon('M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6');
     $('user').addEventListener('input', () => { $('user').dataset.dirty = '1'; setAvatarView(localStorage.getItem('glaxist_avatar') || ''); updateOfflineUuidPreview(); });
+    $('gh-news-url').value = localStorage.getItem('glaxist_news_url') || '';
 
     renderNav(); loadSavedTheme(); setAvatarView(localStorage.getItem('glaxist_avatar') || '');
+    if ($('gh-news-url').value) saveAndFetchNews();
 
     addEventListener('pywebviewready', async () => {
       await refreshState(); await searchVersions(); exploreSearch(); loadServers(false);
-      setInterval(async () => {
-        if (hasApi() && pywebview.api.state) {
-          const s = await pywebview.api.state();
-          if (s.status) $('status').textContent = s.status;
-        }
-      }, 1500);
+      setInterval(async () => { if (hasApi() && pywebview.api.state) { const s = await pywebview.api.state(); if (s.status) $('status').textContent = s.status; } }, 1500);
     });
   </script>
 </body>
