@@ -10,11 +10,14 @@
       --bg-glow: #2a1b55;
       --accent: #1bd96a;
       --accent-2: #22d3ee;
-      --glass: rgba(14, 17, 29, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.14);
+      --surface-rgb: 14, 17, 29;
+      --surface-alpha: 0.42;
+      --input-rgb: 18, 22, 36;
+      --input-alpha: 0.52;
+      --glass-border: rgba(255, 255, 255, 0.18);
       --glass-blur: 14px;
       --text: #eef0ff;
-      --muted: #9aa2c7;
+      --muted: #b7bfd9;
       --radius: 14px;
       --btn-pad-y: 8px;
       --btn-pad-x: 13px;
@@ -49,7 +52,8 @@
 
     .sidebar {
       display: flex; flex-direction: column; gap: 6px; padding: 16px 12px;
-      background: var(--glass); backdrop-filter: blur(var(--glass-blur));
+      background: rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.08));
+      backdrop-filter: blur(var(--glass-blur));
       border-right: 1px solid var(--glass-border);
     }
     .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; font-weight: 700; letter-spacing: 0.05em; font-size: 16px; }
@@ -60,16 +64,16 @@
       border-radius: calc(var(--radius) - 4px); border: 1px solid transparent;
       background: transparent; color: var(--muted); text-align: left; cursor: pointer;
       transition: background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1), color 180ms ease, border-color 180ms ease, transform 140ms ease;
-      will-change: transform;
     }
-    .nav-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.07); transform: translateX(2px); }
-    .nav-btn.active { color: var(--text); background: rgba(255, 255, 255, 0.12); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+    .nav-btn:hover { color: var(--text); background: rgba(var(--input-rgb), var(--input-alpha)); transform: translateX(2px); }
+    .nav-btn.active { color: var(--text); background: rgba(var(--input-rgb), calc(var(--input-alpha) + 0.14)); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
     .nav-icon { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
     .nav-icon svg, .nav-icon img { width: 18px; height: 18px; object-fit: contain; }
 
     .profile-box {
       margin-top: auto; padding: 10px; border-radius: var(--radius);
-      background: rgba(0, 0, 0, 0.32); border: 1px solid var(--glass-border);
+      background: rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.12));
+      border: 1px solid var(--glass-border);
       display: flex; flex-direction: column; gap: 8px;
     }
     .profile-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
@@ -78,37 +82,37 @@
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       padding: 12px 22px; border-bottom: 1px solid var(--glass-border);
-      background: rgba(7, 8, 14, 0.55); backdrop-filter: blur(var(--glass-blur));
+      background: rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.08));
+      backdrop-filter: blur(var(--glass-blur));
     }
     .page-title { margin: 0; font-size: 18px; font-weight: 600; }
 
     .status-pill {
       display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px;
       border-radius: 999px; border: 1px solid var(--glass-border);
-      background: rgba(255, 255, 255, 0.05); font-size: 12px; color: var(--muted);
+      background: rgba(var(--input-rgb), var(--input-alpha)); font-size: 12px; color: var(--muted);
     }
     .discord-pill {
       display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px;
-      border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.36);
-      background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(12px);
+      border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.38);
+      background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(12px);
       color: #ffffff; font-weight: 600; cursor: pointer;
       transition: background-color 180ms ease, border-color 180ms ease, transform 140ms ease;
     }
-    .discord-pill:hover { background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.65); transform: translateY(-1px); }
+    .discord-pill:hover { background: rgba(255, 255, 255, 0.26); border-color: rgba(255, 255, 255, 0.7); transform: translateY(-1px); }
 
     .content { flex: 1; overflow-y: auto; padding: 20px 22px 44px; scroll-behavior: smooth; }
     .tab-panel { display: none; opacity: 0; transform: translateY(8px); }
-    .tab-panel.active {
-      display: block;
-      animation: panelIn 220ms cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
-    }
+    .tab-panel.active { display: block; animation: panelIn 220ms cubic-bezier(0.2, 0.85, 0.25, 1) forwards; }
     @keyframes panelIn {
       from { opacity: 0; transform: translateY(8px); }
       to   { opacity: 1; transform: translateY(0); }
     }
 
     .card {
-      background: var(--glass); border: 1px solid var(--glass-border);
+      background: rgba(var(--surface-rgb), var(--surface-alpha));
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(var(--glass-blur));
       border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
       transition: border-color 180ms ease, transform 180ms ease;
     }
@@ -118,7 +122,8 @@
 
     input, select, button {
       font-family: inherit; font-size: 13px; color: var(--text);
-      background: rgba(12, 15, 26, 0.86); border: 1px solid var(--glass-border);
+      background: rgba(var(--input-rgb), var(--input-alpha));
+      border: 1px solid var(--glass-border);
       border-radius: calc(var(--radius) - 5px); padding: var(--btn-pad-y) var(--btn-pad-x);
       transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
     }
@@ -127,40 +132,41 @@
     button:hover:not(:disabled) { border-color: var(--accent); }
     button:active:not(:disabled) { transform: scale(0.97); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    button.primary { background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: var(--accent); font-weight: 600; }
-    button.ghost { background: rgba(255, 255, 255, 0.06); }
-    button.danger { border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; background: rgba(248, 113, 113, 0.09); }
+    button.primary { background: color-mix(in srgb, var(--accent) 26%, rgba(var(--input-rgb), var(--input-alpha))); border-color: var(--accent); font-weight: 600; }
+    button.ghost { background: rgba(var(--input-rgb), calc(var(--input-alpha) * 0.75)); }
+    button.danger { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; background: rgba(248, 113, 113, 0.16); }
 
     input[type="number"] { -moz-appearance: textfield; appearance: textfield; font-variant-numeric: tabular-nums; }
     input[type="number"]::-webkit-outer-spin-button,
     input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 
+    /* Settings Sub-Tabs */
+    .subtab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .subtab-btn.active {
+      background: color-mix(in srgb, var(--accent) 22%, rgba(var(--input-rgb), var(--input-alpha)));
+      border-color: var(--accent); color: #ffffff; font-weight: 600;
+    }
+    .settings-pane { display: none; }
+    .settings-pane.active { display: block; animation: panelIn 180ms ease forwards; }
+
     /* Modrinth-style Instance Manage View */
     .mgr-hero {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
       padding: 18px; border-radius: var(--radius);
-      background: linear-gradient(135deg, rgba(27, 217, 106, 0.12), rgba(14, 17, 29, 0.85));
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.1)));
       border: 1px solid var(--glass-border); margin-bottom: 14px;
     }
-    .mgr-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .mgr-subtab.active { background: rgba(255, 255, 255, 0.14); border-color: var(--accent); color: #fff; font-weight: 600; }
-
     .content-table { width: 100%; border-collapse: collapse; }
-    .content-table th, .content-table td {
-      padding: 10px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      text-align: left; vertical-align: middle;
-    }
+    .content-table th, .content-table td { padding: 10px 12px; border-bottom: 1px solid var(--glass-border); text-align: left; vertical-align: middle; }
     .content-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
-    .content-table tr:hover td { background: rgba(255, 255, 255, 0.03); }
+    .content-table tr:hover td { background: rgba(var(--input-rgb), calc(var(--input-alpha) * 0.45)); }
 
-    .switch {
-      position: relative; display: inline-block; width: 42px; height: 24px;
-    }
+    .switch { position: relative; display: inline-block; width: 42px; height: 24px; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .switch-slider {
       position: absolute; inset: 0; cursor: pointer; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(var(--input-rgb), var(--input-alpha)); border: 1px solid var(--glass-border);
       transition: background-color 180ms ease;
     }
     .switch-slider::before {
@@ -170,40 +176,35 @@
     .switch input:checked + .switch-slider { background: var(--accent); border-color: var(--accent); }
     .switch input:checked + .switch-slider::before { transform: translateX(18px); }
 
-    /* Modrinth sliders & settings */
-    .slider-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-    .slider-box { padding: 10px 12px; border-radius: 10px; background: rgba(10, 13, 22, 0.65); border: 1px solid rgba(255, 255, 255, 0.12); }
+    .slider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .slider-box { padding: 10px 12px; border-radius: 10px; background: rgba(var(--input-rgb), calc(var(--input-alpha) * 0.85)); border: 1px solid var(--glass-border); }
     .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
     .slider-val { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
     input[type="range"].mr-slider {
       -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px;
       border: none; padding: 0; cursor: pointer;
-      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), rgba(255,255,255,0.16) var(--pct, 50%), rgba(255,255,255,0.16) 100%);
+      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), rgba(255,255,255,0.22) var(--pct, 50%), rgba(255,255,255,0.22) 100%);
     }
     input[type="range"].mr-slider::-webkit-slider-thumb {
       -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 999px;
       background: #fff; border: 2px solid var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.45);
     }
 
-    .settings-stack { display: flex; flex-direction: column; gap: 14px; }
-    .settings-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-    .settings-section-title { margin: 0; font-size: 15px; font-weight: 700; }
-    .settings-section-sub { font-size: 12px; color: var(--muted); }
     .settings-discord-footer {
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
-      padding: 14px 18px; border-radius: var(--radius);
-      border: 1px solid rgba(255, 255, 255, 0.34); background: rgba(255, 255, 255, 0.11); backdrop-filter: blur(14px);
+      padding: 16px 18px; border-radius: var(--radius);
+      border: 1px solid rgba(255, 255, 255, 0.36); background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(14px);
     }
     .settings-discord-meta { display: flex; align-items: center; gap: 12px; }
     .settings-discord-badge {
-      width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
-      background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.32); color: #fff; flex: none;
+      width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.34); color: #fff; flex: none;
     }
 
     .file-pick {
       display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 7px 12px; border-radius: calc(var(--radius) - 5px);
-      border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha));
       color: var(--text); cursor: pointer; min-width: 150px; max-width: 260px;
     }
     .file-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
@@ -212,15 +213,15 @@
     .badge {
       display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
       font-size: 11px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-      color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+      color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent);
     }
-    .inst-logo { width: 48px; height: 48px; border-radius: 11px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.35); flex: none; }
-    .srv-logo { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.35); flex: none; }
+    .inst-logo { width: 48px; height: 48px; border-radius: 11px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha)); flex: none; }
+    .srv-logo { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha)); flex: none; }
     .dropzone { border: 1.5px dashed var(--glass-border); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--muted); transition: 150ms ease; }
-    .dropzone.dragover { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-    .skin-stage { width: 240px; height: 280px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .dropzone.dragover { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .skin-stage { width: 240px; height: 280px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .skin-preview-2d { width: 144px; height: 144px; image-rendering: pixelated; }
-    pre { margin: 0; max-height: 280px; overflow: auto; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #cbd5f5; }
+    pre { margin: 0; max-height: 280px; overflow: auto; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--text); }
     .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
     .field label { font-size: 12px; color: var(--muted); }
     .icon-table { width: 100%; border-collapse: collapse; }
@@ -230,7 +231,7 @@
     .toast {
       position: fixed; right: 20px; bottom: 20px; z-index: 99;
       padding: 10px 14px; border-radius: 10px;
-      background: rgba(14, 18, 30, 0.94); border: 1px solid var(--accent);
+      background: rgba(var(--surface-rgb), 0.92); border: 1px solid var(--accent);
       color: #fff; font-size: 13px; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
       opacity: 0; transform: translateY(10px); pointer-events: none;
       transition: opacity 180ms ease, transform 180ms ease;
@@ -328,10 +329,10 @@
             </div>
           </div>
 
-          <div class="mgr-subtabs">
-            <button class="mgr-subtab active" data-sub="content" onclick="switchManageSub('content')">Content</button>
-            <button class="mgr-subtab" data-sub="logs" onclick="switchManageSub('logs')">Logs</button>
-            <button class="mgr-subtab" data-sub="options" onclick="switchManageSub('options')">Instance Settings</button>
+          <div class="subtab-bar">
+            <button class="subtab-btn active" data-sub="content" onclick="switchManageSub('content')">Content</button>
+            <button class="subtab-btn" data-sub="logs" onclick="switchManageSub('logs')">Logs</button>
+            <button class="subtab-btn" data-sub="options" onclick="switchManageSub('options')">Instance Settings</button>
           </div>
 
           <div id="mgr-pane-content" class="card">
@@ -350,9 +351,7 @@
               </div>
             </div>
             <table class="content-table">
-              <thead>
-                <tr><th>Project / File</th><th>Type</th><th>Enabled</th><th>Actions</th></tr>
-              </thead>
+              <thead><tr><th>Project / File</th><th>Type</th><th>Enabled</th><th>Actions</th></tr></thead>
               <tbody id="mgr-table-body"></tbody>
             </table>
           </div>
@@ -464,46 +463,63 @@
           </div>
         </section>
 
-        <!-- SETTINGS -->
+        <!-- SETTINGS (SEPARATED INTO SUB-TABS) -->
         <section class="tab-panel" id="tab-settings">
-          <div class="settings-stack">
-            <div class="card" style="margin:0;">
-              <div class="settings-section-head"><h3 class="settings-section-title">Performance &amp; Memory</h3><span class="settings-section-sub">Default JVM allocation</span></div>
+          <div class="subtab-bar" id="settings-subtabs">
+            <button class="subtab-btn active" data-spane="general" onclick="switchSettingsPane('general')">General</button>
+            <button class="subtab-btn" data-spane="appearance" onclick="switchSettingsPane('appearance')">Appearance</button>
+            <button class="subtab-btn" data-spane="icons" onclick="switchSettingsPane('icons')">Icons</button>
+            <button class="subtab-btn" data-spane="community" onclick="switchSettingsPane('community')">Discord</button>
+          </div>
+
+          <div class="settings-pane active" id="spane-general">
+            <div class="card">
+              <h3 style="margin-top:0;">Performance &amp; Memory</h3>
               <div class="row" style="align-items:flex-end;">
                 <div class="field" style="margin:0;flex:1;min-width:220px;"><label>Allocated RAM (MB)</label><input id="ram-mb" type="number" min="1024" step="512" value="4096"></div>
                 <button class="primary" onclick="saveGeneral()">Save memory</button>
               </div>
             </div>
-            <div class="card" style="margin:0;">
-              <div class="settings-section-head"><h3 class="settings-section-title">Integrations &amp; Account</h3><span class="settings-section-sub">Modrinth works by default</span></div>
-              <div class="field"><label>CurseForge API Key</label><input id="cf-key" type="password" placeholder="Optional"></div>
+            <div class="card">
+              <h3 style="margin-top:0;">Integrations &amp; Account</h3>
+              <div class="field"><label>CurseForge API Key (optional)</label><input id="cf-key" type="password" placeholder="Leave blank to use Modrinth"></div>
               <div class="row"><button class="primary" onclick="saveGeneral()">Save integrations</button><button class="ghost" onclick="clearAvatar()">Remove avatar</button></div>
             </div>
-            <div class="card" style="margin:0;">
-              <div class="settings-section-head"><h3 class="settings-section-title">Appearance &amp; Theme</h3><span class="settings-section-sub">Colors, glass blur, media, fonts</span></div>
-              <div class="grid-2" style="margin-bottom:10px;">
-                <div>
-                  <div class="row" style="margin-bottom:10px;gap:12px;">
-                    <div class="field" style="margin:0;"><label>Accent</label><input id="theme-accent" type="color" value="#1bd96a" oninput="applyTheme()"></div>
-                    <div class="field" style="margin:0;"><label>Glow</label><input id="theme-glow" type="color" value="#2a1b55" oninput="applyTheme()"></div>
-                  </div>
-                  <div class="slider-row">
-                    <div class="slider-box"><div class="slider-head"><span>Radius</span><span class="slider-val" id="radius-val">14px</span></div><input id="theme-radius" class="mr-slider" type="range" min="0" max="28" value="14" oninput="applyTheme()"></div>
-                    <div class="slider-box"><div class="slider-head"><span>Blur</span><span class="slider-val" id="blur-val">14px</span></div><input id="theme-blur" class="mr-slider" type="range" min="0" max="32" value="14" oninput="applyTheme()"></div>
-                  </div>
-                </div>
-                <div>
-                  <div class="field"><label>Background Image / Video</label><div class="row"><input id="bg-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()"><button type="button" class="file-pick" onclick="pickThemeAsset('bg')"><strong id="bg-file-label">Browse</strong><span>Media</span></button></div></div>
-                  <div class="field"><label>Custom Font (.ttf / .otf)</label><div class="row"><input id="font-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()"><button type="button" class="file-pick" onclick="pickThemeAsset('font')"><strong id="font-file-label">Browse</strong><span>Font</span></button></div></div>
-                  <div class="field" style="margin-bottom:0;"><label>UI Click Sound</label><div class="row"><input id="sound-url" placeholder="https://... or local audio" style="flex:1;"><button type="button" class="file-pick" onclick="pickThemeAsset('sound')"><strong id="sound-file-label">Browse</strong><span>Audio</span></button></div></div>
-                </div>
+          </div>
+
+          <div class="settings-pane" id="spane-appearance">
+            <div class="card">
+              <h3 style="margin-top:0;">Colors &amp; Transparency</h3>
+              <div class="row" style="margin-bottom:12px;gap:16px;">
+                <div class="field" style="margin:0;"><label>Accent</label><input id="theme-accent" type="color" value="#1bd96a" oninput="applyTheme()"></div>
+                <div class="field" style="margin:0;"><label>Glow</label><input id="theme-glow" type="color" value="#2a1b55" oninput="applyTheme()"></div>
+                <div class="field" style="margin:0;"><label>Card Tint</label><input id="theme-surface" type="color" value="#0e111d" oninput="applyTheme()"></div>
+                <div class="field" style="margin:0;"><label>Input Tint</label><input id="theme-input" type="color" value="#121624" oninput="applyTheme()"></div>
               </div>
+              <div class="slider-grid">
+                <div class="slider-box"><div class="slider-head"><span>Card Opacity</span><span class="slider-val" id="surface-alpha-val">42%</span></div><input id="theme-surface-alpha" class="mr-slider" type="range" min="0" max="95" value="42" oninput="applyTheme()"></div>
+                <div class="slider-box"><div class="slider-head"><span>Input Opacity</span><span class="slider-val" id="input-alpha-val">52%</span></div><input id="theme-input-alpha" class="mr-slider" type="range" min="0" max="95" value="52" oninput="applyTheme()"></div>
+                <div class="slider-box"><div class="slider-head"><span>Radius</span><span class="slider-val" id="radius-val">14px</span></div><input id="theme-radius" class="mr-slider" type="range" min="0" max="28" value="14" oninput="applyTheme()"></div>
+                <div class="slider-box"><div class="slider-head"><span>Blur</span><span class="slider-val" id="blur-val">14px</span></div><input id="theme-blur" class="mr-slider" type="range" min="0" max="32" value="14" oninput="applyTheme()"></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3 style="margin-top:0;">Media, Font &amp; Sound</h3>
+              <div class="field"><label>Background Image / Video</label><div class="row"><input id="bg-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()"><button type="button" class="file-pick" onclick="pickThemeAsset('bg')"><strong id="bg-file-label">Browse</strong><span>Media</span></button></div></div>
+              <div class="field"><label>Custom Font (.ttf / .otf)</label><div class="row"><input id="font-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()"><button type="button" class="file-pick" onclick="pickThemeAsset('font')"><strong id="font-file-label">Browse</strong><span>Font</span></button></div></div>
+              <div class="field"><label>UI Click Sound</label><div class="row"><input id="sound-url" placeholder="https://... or local audio" style="flex:1;"><button type="button" class="file-pick" onclick="pickThemeAsset('sound')"><strong id="sound-file-label">Browse</strong><span>Audio</span></button></div></div>
               <div class="row"><button class="primary" onclick="saveTheme()">Save preset</button><button class="ghost" onclick="resetTheme()">Reset default</button></div>
             </div>
-            <div class="card" style="margin:0;">
-              <div class="settings-section-head"><h3 class="settings-section-title">Navigation &amp; Tab Icons</h3><span class="settings-section-sub">SVG path, &lt;svg&gt;, URL, or image</span></div>
+          </div>
+
+          <div class="settings-pane" id="spane-icons">
+            <div class="card">
+              <h3 style="margin-top:0;">Navigation &amp; Tab Icons</h3>
               <table class="icon-table"><thead><tr><th>Tab</th><th>Icon</th><th>SVG Path / URL</th><th>Browse</th><th>Reset</th></tr></thead><tbody id="tab-icon-rows"></tbody></table>
             </div>
+          </div>
+
+          <div class="settings-pane" id="spane-community">
             <div class="settings-discord-footer">
               <div class="settings-discord-meta">
                 <div class="settings-discord-badge">
@@ -538,6 +554,13 @@
     let customIcons = JSON.parse(localStorage.getItem('glaxist_icons') || '{}');
     let serversCache = { sponsored: [], community: [] };
     let skinDataUrl = '', skinViewer = null, bgDataUrl = '', toastTimer = null;
+
+    function hexToRgb(hex) {
+      const clean = (hex || '#0e111d').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const n = parseInt(full, 16);
+      return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+    }
 
     function notify(msg) {
       const el = $('toast'); el.textContent = msg; el.classList.add('show');
@@ -597,6 +620,14 @@
       $('page-title').textContent = id === 'manage' ? (activeInstance ? `Manage · ${activeInstance.name}` : 'Manage Instance') : (meta ? meta.label : id);
       if (id === 'explore' && !$('explore-results').children.length) exploreSearch();
       if (id === 'servers' && !serversCache.community.length && !serversCache.sponsored.length) loadServers(false);
+    }
+
+    function switchSettingsPane(pane) {
+      document.querySelectorAll('#settings-subtabs .subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.spane === pane));
+      document.querySelectorAll('.settings-pane').forEach(p => {
+        p.classList.remove('active');
+        if (p.id === 'spane-' + pane) { void p.offsetWidth; p.classList.add('active'); }
+      });
     }
 
     function openDiscord() {
@@ -673,12 +704,22 @@
 
     function applyTheme() {
       const root = document.documentElement.style;
+      const surfAlphaEl = $('theme-surface-alpha'), inpAlphaEl = $('theme-input-alpha');
       const radiusEl = $('theme-radius'), blurEl = $('theme-blur');
-      syncSlider(radiusEl, 'radius-val', 'px'); syncSlider(blurEl, 'blur-val', 'px');
+      syncSlider(surfAlphaEl, 'surface-alpha-val', '%');
+      syncSlider(inpAlphaEl, 'input-alpha-val', '%');
+      syncSlider(radiusEl, 'radius-val', 'px');
+      syncSlider(blurEl, 'blur-val', 'px');
+
       root.setProperty('--accent', $('theme-accent').value);
       root.setProperty('--bg-glow', $('theme-glow').value);
+      root.setProperty('--surface-rgb', hexToRgb($('theme-surface').value));
+      root.setProperty('--input-rgb', hexToRgb($('theme-input').value));
+      root.setProperty('--surface-alpha', (Number(surfAlphaEl.value) / 100).toFixed(2));
+      root.setProperty('--input-alpha', (Number(inpAlphaEl.value) / 100).toFixed(2));
       root.setProperty('--radius', radiusEl.value + 'px');
       root.setProperty('--glass-blur', blurEl.value + 'px');
+
       const rawBg = $('bg-url').value.trim();
       const effectiveBg = bgDataUrl || toWebViewUrl(rawBg);
       const vid = $('bg-media'), layer = $('bg-layer');
@@ -703,7 +744,13 @@
     }
 
     function saveTheme() {
-      const preset = { accent: $('theme-accent').value, glow: $('theme-glow').value, radius: $('theme-radius').value, blur: $('theme-blur').value, bgUrl: $('bg-url').value, bgDataUrl, fontUrl: $('font-url').value, soundUrl: $('sound-url').value };
+      const preset = {
+        accent: $('theme-accent').value, glow: $('theme-glow').value,
+        surface: $('theme-surface').value, input: $('theme-input').value,
+        surfaceAlpha: $('theme-surface-alpha').value, inputAlpha: $('theme-input-alpha').value,
+        radius: $('theme-radius').value, blur: $('theme-blur').value,
+        bgUrl: $('bg-url').value, bgDataUrl, fontUrl: $('font-url').value, soundUrl: $('sound-url').value
+      };
       try { localStorage.setItem('glaxist_theme', JSON.stringify(preset)); } catch (_) {}
       if (hasApi() && pywebview.api.save_theme) pywebview.api.save_theme(preset);
       notify('Theme saved');
@@ -711,7 +758,10 @@
 
     function resetTheme() {
       localStorage.removeItem('glaxist_theme'); bgDataUrl = '';
-      $('theme-accent').value = '#1bd96a'; $('theme-glow').value = '#2a1b55'; $('theme-radius').value = '14'; $('theme-blur').value = '14';
+      $('theme-accent').value = '#1bd96a'; $('theme-glow').value = '#2a1b55';
+      $('theme-surface').value = '#0e111d'; $('theme-input').value = '#121624';
+      $('theme-surface-alpha').value = '42'; $('theme-input-alpha').value = '52';
+      $('theme-radius').value = '14'; $('theme-blur').value = '14';
       $('bg-url').value = ''; $('font-url').value = ''; $('sound-url').value = '';
       applyTheme(); notify('Theme reset');
     }
@@ -720,6 +770,9 @@
       try {
         const p = JSON.parse(localStorage.getItem('glaxist_theme') || '{}');
         if (p.accent) $('theme-accent').value = p.accent; if (p.glow) $('theme-glow').value = p.glow;
+        if (p.surface) $('theme-surface').value = p.surface; if (p.input) $('theme-input').value = p.input;
+        if (p.surfaceAlpha != null) $('theme-surface-alpha').value = p.surfaceAlpha;
+        if (p.inputAlpha != null) $('theme-input-alpha').value = p.inputAlpha;
         if (p.radius) $('theme-radius').value = p.radius; if (p.blur) $('theme-blur').value = p.blur;
         if (p.bgUrl) $('bg-url').value = p.bgUrl; if (p.bgDataUrl) bgDataUrl = p.bgDataUrl;
         if (p.fontUrl) $('font-url').value = p.fontUrl; if (p.soundUrl) $('sound-url').value = p.soundUrl;
@@ -742,8 +795,7 @@
       if (!hasApi() || !pywebview.api.create) return;
       notify('Creating instance...');
       await pywebview.api.create($('name').value, $('ver').value, $('loader').value);
-      await refreshState();
-      notify('Instance created');
+      await refreshState(); notify('Instance created');
     }
 
     async function refreshState() {
@@ -786,7 +838,7 @@
     }
 
     function switchManageSub(sub) {
-      document.querySelectorAll('.mgr-subtab').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
+      document.querySelectorAll('#tab-manage .subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
       $('mgr-pane-content').style.display = sub === 'content' ? 'block' : 'none';
       $('mgr-pane-logs').style.display = sub === 'logs' ? 'block' : 'none';
       $('mgr-pane-options').style.display = sub === 'options' ? 'block' : 'none';
@@ -815,9 +867,7 @@
         await pywebview.api.set_instance_logo(inst.id, val);
         await refreshState(); openManagePage({ ...inst, logo: val });
       });
-      switchTab('manage');
-      switchManageSub('content');
-      await reloadManageContents();
+      switchTab('manage'); switchManageSub('content'); await reloadManageContents();
     }
 
     async function reloadManageContents() {
@@ -830,10 +880,7 @@
       const tbody = $('mgr-table-body'); tbody.innerHTML = '';
       const q = ($('mgr-search').value || '').toLowerCase();
       const list = (manageContents[manageBucket] || []).filter(it => !q || (it.label || it.name || '').toLowerCase().includes(q));
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No items in ${manageBucket}. Click + Add content or Browse Modrinth.</td></tr>`;
-        return;
-      }
+      if (!list.length) { tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No items in ${manageBucket}.</td></tr>`; return; }
       for (const it of list) {
         const tr = document.createElement('tr');
         const canToggle = manageBucket !== 'saves';
@@ -843,24 +890,14 @@
         if (canToggle) {
           const lbl = document.createElement('label'); lbl.className = 'switch';
           const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = !!it.enabled;
-          chk.onchange = async () => {
-            await pywebview.api.toggle_item(activeInstance.id, manageBucket, it.name);
-            await reloadManageContents();
-            notify(`${it.label || it.name} ${chk.checked ? 'enabled' : 'disabled'}`);
-          };
+          chk.onchange = async () => { await pywebview.api.toggle_item(activeInstance.id, manageBucket, it.name); await reloadManageContents(); notify(`${it.label || it.name} ${chk.checked ? 'enabled' : 'disabled'}`); };
           const sl = document.createElement('span'); sl.className = 'switch-slider';
           lbl.append(chk, sl); tdToggle.appendChild(lbl);
-        } else {
-          tdToggle.textContent = 'World';
-        }
+        } else { tdToggle.textContent = 'World'; }
         const tdAct = document.createElement('td');
         const delBtn = document.createElement('button'); delBtn.className = 'danger'; delBtn.textContent = 'Remove';
-        delBtn.onclick = async () => {
-          if (pywebview.api.delete_item) await pywebview.api.delete_item(activeInstance.id, manageBucket, it.name);
-          await reloadManageContents(); notify('Removed');
-        };
-        tdAct.appendChild(delBtn);
-        tr.append(tdName, tdType, tdToggle, tdAct); tbody.appendChild(tr);
+        delBtn.onclick = async () => { if (pywebview.api.delete_item) await pywebview.api.delete_item(activeInstance.id, manageBucket, it.name); await reloadManageContents(); notify('Removed'); };
+        tdAct.appendChild(delBtn); tr.append(tdName, tdType, tdToggle, tdAct); tbody.appendChild(tr);
       }
     }
 
@@ -869,20 +906,12 @@
       pickFileNative('mc_asset', async res => {
         if (!res.path || !hasApi() || !pywebview.api.upload_file) return;
         await pywebview.api.upload_file(activeInstance.id, manageBucket, res.path);
-        await reloadManageContents();
-        notify(`Installed ${res.path.split(/[\\/]/).pop()}`);
+        await reloadManageContents(); notify(`Installed ${res.path.split(/[\\/]/).pop()}`);
       });
     }
 
-    function openExploreForInstance() {
-      if (activeInstance) $('explore-target').value = activeInstance.id;
-      switchTab('explore');
-    }
-
-    async function reloadInstanceLog() {
-      if (!activeInstance || !hasApi() || !pywebview.api.log) return;
-      $('out').textContent = await pywebview.api.log(activeInstance.id);
-    }
+    function openExploreForInstance() { if (activeInstance) $('explore-target').value = activeInstance.id; switchTab('explore'); }
+    async function reloadInstanceLog() { if (activeInstance && hasApi() && pywebview.api.log) $('out').textContent = await pywebview.api.log(activeInstance.id); }
 
     async function saveInstanceManager() {
       if (!activeInstance || !hasApi()) return;
@@ -890,12 +919,7 @@
       await refreshState(); notify('Instance settings saved');
     }
 
-    function pickCategory(cat) {
-      exploreCategory = cat;
-      document.querySelectorAll('#explore-pills button').forEach(b => b.classList.toggle('primary', b.dataset.cat === cat));
-      exploreSearch();
-    }
-
+    function pickCategory(cat) { exploreCategory = cat; document.querySelectorAll('#explore-pills button').forEach(b => b.classList.toggle('primary', b.dataset.cat === cat)); exploreSearch(); }
     function fmtDownloads(n) { return !n ? '0' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
 
     async function exploreSearch() {
@@ -917,13 +941,9 @@
               try {
                 const targetId = $('explore-target').value;
                 await pywebview.api.explore_install(item.id, targetId);
-                btn.textContent = 'Installed';
-                notify(`Installed ${item.title}`);
+                btn.textContent = 'Installed'; notify(`Installed ${item.title}`);
                 if (activeInstance && activeInstance.id === targetId) await reloadManageContents();
-              } catch (err) {
-                btn.disabled = false; btn.textContent = 'Retry';
-                notify('Install failed: ' + (err.message || err));
-              }
+              } catch (err) { btn.disabled = false; btn.textContent = 'Retry'; notify('Install failed: ' + (err.message || err)); }
             };
           }
           box.appendChild(card);
@@ -963,22 +983,15 @@
     function pickUploadFile() {
       pickFileNative('mc_asset', async res => {
         if (!res.path) return;
-        const name = res.path.split(/[\\/]/).pop();
-        $('upload-file-label').textContent = name;
-        if (hasApi() && pywebview.api.upload_file) {
-          await pywebview.api.upload_file($('upload-target').value, $('upload-type').value, res.path);
-          notify(`Imported ${name}`);
-        }
+        const name = res.path.split(/[\\/]/).pop(); $('upload-file-label').textContent = name;
+        if (hasApi() && pywebview.api.upload_file) { await pywebview.api.upload_file($('upload-target').value, $('upload-type').value, res.path); notify(`Imported ${name}`); }
       });
     }
 
     async function handleUploadFiles(files) {
       if (!files || !files.length) return;
-      for (const f of files) {
-        if (hasApi() && pywebview.api.upload_file && f.path) await pywebview.api.upload_file($('upload-target').value, $('upload-type').value, f.path);
-      }
-      $('upload-file-label').textContent = files[0].name;
-      notify(`Imported ${files.length} file(s)`);
+      for (const f of files) { if (hasApi() && pywebview.api.upload_file && f.path) await pywebview.api.upload_file($('upload-target').value, $('upload-type').value, f.path); }
+      $('upload-file-label').textContent = files[0].name; notify(`Imported ${files.length} file(s)`);
     }
 
     function pickSkinFile() {
@@ -997,9 +1010,7 @@
         $('skin-img').style.display = 'none'; $('skin-canvas').style.display = 'block';
         if (!skinViewer) skinViewer = new skinview3d.SkinViewer({ canvas: $('skin-canvas'), width: 240, height: 280, skin: skinDataUrl, model });
         else skinViewer.loadSkin(skinDataUrl, { model });
-      } else {
-        $('skin-canvas').style.display = 'none'; $('skin-img').style.display = 'block'; $('skin-img').src = skinDataUrl;
-      }
+      } else { $('skin-canvas').style.display = 'none'; $('skin-img').style.display = 'block'; $('skin-img').src = skinDataUrl; }
     }
 
     async function injectSkin() {
@@ -1014,9 +1025,7 @@
       notify('Settings saved');
     }
 
-    async function checkUpdate() {
-      if (hasApi() && pywebview.api.check_update) notify(await pywebview.api.check_update());
-    }
+    async function checkUpdate() { if (hasApi() && pywebview.api.check_update) notify(await pywebview.api.check_update()); }
 
     const dz = $('dropzone');
     dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
