@@ -66,7 +66,7 @@ def target_java_major(version_str: str) -> int:
                 return 25
             if first == 1 and len(parts) >= 2:
                 minor = int(parts[1])
-                patch = int(parts[2]) if len(parts) >= 3 and parts[2].isdigit() else 0
+                patch = int(parts[2]) if len(parts[2]) >= 3 and parts[2].isdigit() else 0
                 if minor < 20 or (minor == 20 and patch < 5):
                     return 17
         except ValueError:
@@ -260,16 +260,29 @@ class LauncherApi:
         webbrowser.open(DISCORD_URL)
 
     def pick_file(self, mode: str = "image"):
-        file_types = {
-            "image": ("Images & Media (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.mp4;*.webm)", "*.png;*.jpg;*.jpeg;*.webp;*.gif;*.mp4;*.webm"),
-            "font": ("Fonts (*.ttf;*.otf;*.woff2)", "*.ttf;*.otf;*.woff2"),
-            "audio": ("Audio (*.mp3;*.wav;*.ogg)", "*.mp3;*.wav;*.ogg"),
-            "mc_asset": ("Minecraft Assets (*.jar;*.zip;*.mrpack;*.png)", "*.jar;*.zip;*.mrpack;*.png"),
+        filters_by_mode = {
+            "image": [
+                "Image files (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.mp4;*.webm)",
+                "All files (*.*)",
+            ],
+            "font": ["Font files (*.ttf;*.otf;*.woff2)", "All files (*.*)"],
+            "audio": ["Audio files (*.mp3;*.wav;*.ogg)", "All files (*.*)"],
+            "mc_asset": ["Asset files (*.jar;*.zip;*.mrpack;*.png)", "All files (*.*)"],
         }
-        ft = file_types.get(mode, ("All files (*.*)", "*.*"))
+        file_types = filters_by_mode.get(mode, ["All files (*.*)"])
         if not webview.windows:
             return None
-        paths = webview.windows[0].create_file_dialog(webview.OPEN_DIALOG, file_types=[ft])
+        try:
+            paths = webview.windows[0].create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=False,
+                file_types=file_types,
+            )
+        except Exception as exc:
+            with (DATA_DIR / "launcher_debug.log").open("a", encoding="utf-8") as f:
+                f.write(f"[pick_file:{mode}] {exc}\n")
+            return None
+
         if not paths:
             return None
         picked = paths[0] if isinstance(paths, (list, tuple)) else paths
