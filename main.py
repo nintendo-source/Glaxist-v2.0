@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import mimetypes
 import os
 import shutil
 import subprocess
@@ -138,6 +139,20 @@ def fetch_json(url: str, timeout: int = 15):
         return json.loads(resp.read().decode("utf-8"))
 
 
+def path_to_data_url(path_str: str, max_bytes: int = 12 * 1024 * 1024) -> str:
+    if not path_str:
+        return ""
+    if path_str.startswith(("data:", "blob:", "http://", "https://")):
+        return path_str
+    p = Path(path_str)
+    if not p.exists() or not p.is_file():
+        return ""
+    if p.stat().st_size > max_bytes:
+        return ""
+    mime = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+    return f"data:{mime};base64," + base64.b64encode(p.read_bytes()).decode("ascii")
+
+
 class LauncherApi:
     def __init__(self):
         DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -186,20 +201,30 @@ class LauncherApi:
     def _save_data_or_path(self, src: str, dest_base: Path) -> str:
         if not src:
             return ""
-        if src.startswith("data:image/"):
+        if src.startswith("data:"):
             header, b64 = src.split(",", 1)
             ext = ".png"
             if "jpeg" in header or "jpg" in header:
                 ext = ".jpg"
             elif "webp" in header:
                 ext = ".webp"
+            elif "gif" in header:
+                ext = ".gif"
+            elif "mp4" in header:
+                ext = ".mp4"
+            elif "webm" in header:
+                ext = ".webm"
+            elif "woff2" in header:
+                ext = ".woff2"
+            elif "ttf" in header:
+                ext = ".ttf"
             out = dest_base.with_suffix(ext)
             out.write_bytes(base64.b64decode(b64))
             return str(out)
         p = Path(src)
-        if p.exists():
+        if p.exists() and p.is_file():
             out = dest_base.with_suffix(p.suffix or ".png")
-            out.write_bytes(p.read_bytes())
+            shutil.copy2(p, out)
             return str(out)
         return src
 
@@ -209,13 +234,22 @@ class LauncherApi:
             mc = self._mc_dir(inst["id"])
             item = dict(inst)
             item["dir"] = str(mc)
+            item["logo_url"] = path_to_data_url(item.get("logo", ""))
             instances.append(item)
+
+        theme = dict(self.config.get("theme") or {})
+        if theme.get("bg_path"):
+            theme["bg_url"] = path_to_data_url(theme["bg_path"], max_bytes=25 * 1024 * 1024)
+
+        avatar_path = self.config.get("avatar", "")
         return {
             "discord_url": DISCORD_URL,
             "user": self.config.get("user", "Glaxist"),
-            "avatar": self.config.get("avatar", ""),
+            "avatar": avatar_path,
+            "avatar_url": path_to_data_url(avatar_path),
             "status": self.status,
             "settings": {"ram_mb": self.config.get("ram_mb", 4096)},
+            "theme": theme,
             "instances": instances,
         }
 
@@ -227,23 +261,30 @@ class LauncherApi:
 
     def pick_file(self, mode: str = "image"):
         file_types = {
-            "image": ("Images (*.png;*.jpg;*.jpeg;*.webp)", "*.png;*.jpg;*.jpeg;*.webp"),
+            "image": ("Images & Media (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.mp4;*.webm)", "*.png;*.jpg;*.jpeg;*.webp;*.gif;*.mp4;*.webm"),
             "font": ("Fonts (*.ttf;*.otf;*.woff2)", "*.ttf;*.otf;*.woff2"),
             "audio": ("Audio (*.mp3;*.wav;*.ogg)", "*.mp3;*.wav;*.ogg"),
-            "mc_asset": ("Minecraft Assets (*.jar;*.zip;*.mrpack)", "*.jar;*.zip;*.mrpack"),
+            "mc_asset": ("Minecraft Assets (*.jar;*.zip;*.mrpack;*.png)", "*.jar;*.zip;*.mrpack;*.png"),
         }
         ft = file_types.get(mode, ("All files (*.*)", "*.*"))
+        if not webview.windows:
+            return None
         paths = webview.windows[0].create_file_dialog(webview.OPEN_DIALOG, file_types=[ft])
         if not paths:
             return None
-        p = Path(paths[0])
-        return {"path": str(p), "name": p.name}
+        picked = paths[0] if isinstance(paths, (list, tuple)) else paths
+        p = Path(picked)
+        payload = {"path": str(p), "name": p.name}
+        data_url = path_to_data_url(str(p), max_bytes=25 * 1024 * 1024)
+        if data_url:
+            payload["data_url"] = data_url
+        return payload
 
-    def set_avatar(self, src: str) -> str:
+    def set_avatar(self, src: str) -> dict:
         saved = self._save_data_or_path(src, ICONS_DIR / "avatar")
         self.config["avatar"] = saved
         self._save_config()
-        return saved
+        return {"path": saved, "url": path_to_data_url(saved)}
 
     def clear_avatar(self):
         self.config["avatar"] = ""
@@ -255,8 +296,18 @@ class LauncherApi:
         self._save_config()
 
     def save_theme(self, preset: dict):
-        self.config["theme"] = preset
+        merged = dict(self.config.get("theme") or {})
+        if isinstance(preset, dict):
+            merged.update(preset)
+            bg_src = preset.get("bg_data_url") or preset.get("bg_path") or preset.get("bg_url")
+            if bg_src:
+                saved_bg = self._save_data_or_path(bg_src, DATA_DIR / "theme_bg")
+                merged["bg_path"] = saved_bg
+                merged["bg_url"] = path_to_data_url(saved_bg, max_bytes=25 * 1024 * 1024)
+            merged.pop("bg_data_url", None)
+        self.config["theme"] = merged
         self._save_config()
+        return merged
 
     def versions(self, query: str = "", kind: str = "release") -> list[str]:
         try:
@@ -295,13 +346,13 @@ class LauncherApi:
         self._save_config()
         return inst
 
-    def set_instance_logo(self, instance_id: str, src: str) -> str:
+    def set_instance_logo(self, instance_id: str, src: str) -> dict:
         saved = self._save_data_or_path(src, ICONS_DIR / f"inst_{instance_id}")
         for inst in self.config.get("instances", []):
             if inst["id"] == instance_id:
                 inst["logo"] = saved
         self._save_config()
-        return saved
+        return {"path": saved, "url": path_to_data_url(saved)}
 
     def open_folder(self, instance_id: str):
         mc = self._mc_dir(instance_id)
@@ -345,11 +396,19 @@ class LauncherApi:
             target.unlink()
 
     def upload_file(self, instance_id: str, bucket: str, src_path: str):
+        if not src_path:
+            return
+        mc = self._mc_dir(instance_id) / bucket
+        if src_path.startswith("data:"):
+            saved = self._save_data_or_path(src_path, mc / f"upload_{int(time.time())}")
+            self._append_log(instance_id, f"Uploaded to {bucket}: {saved}")
+            return
         src = Path(src_path)
         if not src.exists():
             return
-        dest = self._mc_dir(instance_id) / bucket / src.name
-        dest.write_bytes(src.read_bytes())
+        dest = mc / src.name
+        shutil.copy2(src, dest)
+        self._append_log(instance_id, f"Uploaded to {bucket}: {dest.name}")
 
     def log(self, instance_id: str) -> str:
         mc = self._mc_dir(instance_id)
@@ -430,10 +489,13 @@ class LauncherApi:
     def add_server(self, instance_id: str, name: str, ip: str):
         self._append_log(instance_id, f"Bookmarked server {name} ({ip})")
 
-    def inject_skin(self, instance_id: str, src: str, model: str):
+    def inject_skin(self, instance_id: str, src: str, model: str = "steve") -> dict:
         mc = self._mc_dir(instance_id)
-        out = self._save_data_or_path(src, mc / "glaxist_skin")
-        self._append_log(instance_id, f"Saved offline skin ({model}) -> {out}")
+        saved = self._save_data_or_path(src, mc / "glaxist_skin")
+        meta = {"path": saved, "model": model or "steve", "updated_at": int(time.time())}
+        (mc / "glaxist_skin.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        self._append_log(instance_id, f"Saved offline skin ({model}) -> {saved}")
+        return {"path": saved, "url": path_to_data_url(saved), "model": model}
 
     def check_update(self) -> str:
         return "Glaxist v2.0 is up to date."
