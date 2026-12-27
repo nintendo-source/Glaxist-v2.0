@@ -48,6 +48,7 @@ DEFAULT_CONFIG = {
     "ram_mb": 4096,
     "theme": {},
     "instances": [],
+    "cracked_servers": [],
 }
 
 
@@ -139,7 +140,7 @@ def fetch_json(url: str, timeout: int = 15):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def path_to_data_url(path_str: str, max_bytes: int = 12 * 1024 * 1024) -> str:
+def path_to_data_url(path_str: str, max_bytes: int = 25 * 1024 * 1024) -> str:
     if not path_str:
         return ""
     if path_str.startswith(("data:", "blob:", "http://", "https://")):
@@ -162,6 +163,7 @@ class LauncherApi:
         WEBVIEW_DIR.mkdir(parents=True, exist_ok=True)
         self.config = self._load_config()
         self.status = "Offline ready"
+        self.active_log_instance = ""
         self._versions_cache = None
         self._lock = threading.Lock()
 
@@ -179,7 +181,8 @@ class LauncherApi:
 
     def _save_config(self, cfg: dict | None = None):
         target = cfg if cfg is not None else self.config
-        CONFIG_FILE.write_text(json.dumps(target, indent=2), encoding="utf-8")
+        with self._lock:
+            CONFIG_FILE.write_text(json.dumps(target, indent=2), encoding="utf-8")
 
     def _append_log(self, instance_id: str, line: str):
         inst_dir = INSTANCES_DIR / instance_id
@@ -198,32 +201,44 @@ class LauncherApi:
             (mc / sub).mkdir(parents=True, exist_ok=True)
         return mc
 
-    def _save_data_or_path(self, src: str, dest_base: Path) -> str:
+    def _save_data_or_path(self, src: str, dest_base: Path, filename_hint: str = "") -> str:
         if not src:
             return ""
         if src.startswith("data:"):
             header, b64 = src.split(",", 1)
-            ext = ".png"
-            if "jpeg" in header or "jpg" in header:
-                ext = ".jpg"
-            elif "webp" in header:
-                ext = ".webp"
-            elif "gif" in header:
-                ext = ".gif"
-            elif "mp4" in header:
-                ext = ".mp4"
-            elif "webm" in header:
-                ext = ".webm"
-            elif "woff2" in header:
-                ext = ".woff2"
-            elif "ttf" in header:
-                ext = ".ttf"
-            out = dest_base.with_suffix(ext)
+            ext = ".bin"
+            for k, v in (
+                ("png", ".png"),
+                ("jpeg", ".jpg"),
+                ("jpg", ".jpg"),
+                ("webp", ".webp"),
+                ("gif", ".gif"),
+                ("mp4", ".mp4"),
+                ("webm", ".webm"),
+                ("ogg", ".ogg"),
+                ("mpeg", ".mp3"),
+                ("mp3", ".mp3"),
+                ("wav", ".wav"),
+                ("woff2", ".woff2"),
+                ("ttf", ".ttf"),
+                ("otf", ".otf"),
+                ("zip", ".zip"),
+                ("java-archive", ".jar"),
+            ):
+                if k in header.lower():
+                    ext = v
+                    break
+            if filename_hint and "." in filename_hint:
+                out = dest_base.parent / Path(filename_hint).name
+            else:
+                out = dest_base.with_suffix(ext)
+            out.parent.mkdir(parents=True, exist_ok=True)
             out.write_bytes(base64.b64decode(b64))
             return str(out)
         p = Path(src)
         if p.exists() and p.is_file():
-            out = dest_base.with_suffix(p.suffix or ".png")
+            out = dest_base.parent / p.name if filename_hint else dest_base.with_suffix(p.suffix or ".png")
+            out.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(p, out)
             return str(out)
         return src
@@ -234,23 +249,26 @@ class LauncherApi:
             mc = self._mc_dir(inst["id"])
             item = dict(inst)
             item["dir"] = str(mc)
-            item["logo_url"] = path_to_data_url(item.get("logo", ""))
+            logo_raw = item.get("logo", "")
+            item["logo"] = path_to_data_url(logo_raw) or logo_raw
             instances.append(item)
 
         theme = dict(self.config.get("theme") or {})
-        if theme.get("bg_path"):
-            theme["bg_url"] = path_to_data_url(theme["bg_path"], max_bytes=25 * 1024 * 1024)
+        if theme.get("bgUrl") and not str(theme["bgUrl"]).startswith(("http://", "https://", "data:")):
+            theme["bgUrl"] = path_to_data_url(theme["bgUrl"]) or theme["bgUrl"]
 
-        avatar_path = self.config.get("avatar", "")
+        avatar_raw = self.config.get("avatar", "")
+        avatar_url = path_to_data_url(avatar_raw) or avatar_raw
         return {
             "discord_url": DISCORD_URL,
             "user": self.config.get("user", "Glaxist"),
-            "avatar": avatar_path,
-            "avatar_url": path_to_data_url(avatar_path),
+            "avatar": avatar_url,
             "status": self.status,
+            "active_log_instance": self.active_log_instance,
             "settings": {"ram_mb": self.config.get("ram_mb", 4096)},
             "theme": theme,
             "instances": instances,
+            "cracked_servers": self.config.get("cracked_servers", []),
         }
 
     def offline_uuid(self, username: str) -> str:
@@ -260,85 +278,63 @@ class LauncherApi:
         webbrowser.open(DISCORD_URL)
 
     def pick_file(self, mode: str = "image"):
-        patterns_by_mode = {
-            "image": [
-                ("Images & Video", "*.png *.jpg *.jpeg *.webp *.gif *.mp4 *.webm"),
-                ("All files", "*.*"),
-            ],
-            "font": [("Fonts", "*.ttf *.otf *.woff2"), ("All files", "*.*")],
-            "audio": [("Audio", "*.mp3 *.wav *.ogg"), ("All files", "*.*")],
-            "mc_asset": [("Minecraft Assets", "*.jar *.zip *.mrpack *.png"), ("All files", "*.*")],
+        filters_by_mode = {
+            "image": ["Image & Video (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.mp4;*.webm)", "All files (*.*)"],
+            "font": ["Fonts (*.ttf;*.otf;*.woff2)", "All files (*.*)"],
+            "audio": ["Audio (*.mp3;*.wav;*.ogg)", "All files (*.*)"],
+            "mc_asset": ["Minecraft Assets (*.jar;*.zip;*.mrpack;*.png)", "All files (*.*)"],
         }
-        filetypes = patterns_by_mode.get(mode, [("All files", "*.*")])
-        selected_path = ""
-
-        try:
-            import tkinter as tk
-            from tkinter import filedialog
-
-            root = tk.Tk()
-            root.withdraw()
-            root.attributes("-topmost", True)
-            selected_path = filedialog.askopenfilename(title="Select file", filetypes=filetypes)
-            root.destroy()
-        except Exception as tk_exc:
-            with (DATA_DIR / "launcher_debug.log").open("a", encoding="utf-8") as f:
-                f.write(f"[pick_file:tk:{mode}] {tk_exc}\n")
-
-        if not selected_path and webview.windows:
-            try:
-                wv_types = [f"{label} ({ext.replace(' ', ';')})" for label, ext in filetypes]
-                paths = webview.windows[0].create_file_dialog(
-                    webview.OPEN_DIALOG,
-                    allow_multiple=False,
-                    file_types=wv_types,
-                )
-                if paths:
-                    selected_path = paths[0] if isinstance(paths, (list, tuple)) else paths
-            except Exception as wv_exc:
-                with (DATA_DIR / "launcher_debug.log").open("a", encoding="utf-8") as f:
-                    f.write(f"[pick_file:wv:{mode}] {wv_exc}\n")
-
-        if not selected_path:
+        ft = filters_by_mode.get(mode, ["All files (*.*)"])
+        if not webview.windows:
             return None
-
-        p = Path(selected_path)
+        try:
+            paths = webview.windows[0].create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=False,
+                file_types=ft,
+            )
+        except Exception as exc:
+            self._append_log("picker", f"create_file_dialog failed ({mode}): {exc}")
+            return None
+        if not paths:
+            return None
+        picked = paths[0] if isinstance(paths, (list, tuple)) else paths
+        p = Path(picked)
         if not p.exists():
             return None
         payload = {"path": str(p), "name": p.name}
-        data_url = path_to_data_url(str(p), max_bytes=25 * 1024 * 1024)
+        data_url = path_to_data_url(str(p))
         if data_url:
             payload["data_url"] = data_url
         return payload
 
-    def set_avatar(self, src: str) -> dict:
+    def set_avatar(self, src: str) -> str:
         saved = self._save_data_or_path(src, ICONS_DIR / "avatar")
         self.config["avatar"] = saved
         self._save_config()
-        return {"path": saved, "url": path_to_data_url(saved)}
+        return path_to_data_url(saved) or saved
 
     def clear_avatar(self):
         self.config["avatar"] = ""
         self._save_config()
 
     def save_settings(self, cfg: dict):
-        if "ram_mb" in cfg:
-            self.config["ram_mb"] = int(cfg["ram_mb"])
-        self._save_config()
+        if isinstance(cfg, dict) and "ram_mb" in cfg:
+            self.config["ram_mb"] = max(1024, int(cfg["ram_mb"]))
+            self._save_config()
 
     def save_theme(self, preset: dict):
+        if not isinstance(preset, dict):
+            return
         merged = dict(self.config.get("theme") or {})
-        if isinstance(preset, dict):
-            merged.update(preset)
-            bg_src = preset.get("bg_data_url") or preset.get("bg_path") or preset.get("bg_url")
-            if bg_src:
-                saved_bg = self._save_data_or_path(bg_src, DATA_DIR / "theme_bg")
-                merged["bg_path"] = saved_bg
-                merged["bg_url"] = path_to_data_url(saved_bg, max_bytes=25 * 1024 * 1024)
-            merged.pop("bg_data_url", None)
+        merged.update(preset)
+        bg_src = merged.get("bgDataUrl") or merged.get("bgUrl")
+        if bg_src and str(bg_src).startswith("data:"):
+            saved_bg = self._save_data_or_path(bg_src, DATA_DIR / "theme_bg")
+            merged["bgUrl"] = saved_bg
+        merged.pop("bgDataUrl", None)
         self.config["theme"] = merged
         self._save_config()
-        return merged
 
     def versions(self, query: str = "", kind: str = "release") -> list[str]:
         try:
@@ -377,22 +373,23 @@ class LauncherApi:
         self._save_config()
         return inst
 
-    def set_instance_logo(self, instance_id: str, src: str) -> dict:
+    def set_instance_logo(self, instance_id: str, src: str) -> str:
         saved = self._save_data_or_path(src, ICONS_DIR / f"inst_{instance_id}")
         for inst in self.config.get("instances", []):
             if inst["id"] == instance_id:
                 inst["logo"] = saved
         self._save_config()
-        return {"path": saved, "url": path_to_data_url(saved)}
+        return path_to_data_url(saved) or saved
 
     def open_folder(self, instance_id: str):
         mc = self._mc_dir(instance_id)
-        os.startfile(str(mc))
+        if sys.platform == "win32":
+            os.startfile(str(mc))
 
     def update_instance_settings(self, instance_id: str, ram_mb: int, loader: str):
         for inst in self.config.get("instances", []):
             if inst["id"] == instance_id:
-                inst["ram"] = int(ram_mb)
+                inst["ram"] = max(1024, int(ram_mb))
                 inst["loader"] = loader
         self._save_config()
 
@@ -426,30 +423,34 @@ class LauncherApi:
         elif target.exists():
             target.unlink()
 
-    def upload_file(self, instance_id: str, bucket: str, src_path: str):
-        if not src_path:
+    def upload_file(self, instance_id: str, bucket: str, src_path: str, filename: str = ""):
+        if not instance_id or not src_path:
             return
+        bucket = bucket if bucket in ("mods", "resourcepacks", "shaderpacks", "datapacks", "saves") else "mods"
         mc = self._mc_dir(instance_id) / bucket
         if src_path.startswith("data:"):
-            saved = self._save_data_or_path(src_path, mc / f"upload_{int(time.time())}")
-            self._append_log(instance_id, f"Uploaded to {bucket}: {saved}")
+            safe_name = Path(filename or f"upload_{int(time.time())}.jar").name
+            saved = self._save_data_or_path(src_path, mc / safe_name, filename_hint=safe_name)
+            self._append_log(instance_id, f"Uploaded {Path(saved).name} -> {bucket}")
             return
         src = Path(src_path)
         if not src.exists():
             return
         dest = mc / src.name
         shutil.copy2(src, dest)
-        self._append_log(instance_id, f"Uploaded to {bucket}: {dest.name}")
+        self._append_log(instance_id, f"Copied {src.name} -> {bucket}")
 
     def log(self, instance_id: str) -> str:
+        if not instance_id:
+            return "Select an instance to view logs."
         mc = self._mc_dir(instance_id)
         latest = mc / "logs" / "latest.log"
         launcher_log = INSTANCES_DIR / instance_id / "launcher.log"
         parts = []
         if launcher_log.exists():
-            parts.append("=== Launcher Log ===\n" + launcher_log.read_text(encoding="utf-8", errors="replace")[-12000:])
+            parts.append("=== Launcher Log ===\n" + launcher_log.read_text(encoding="utf-8", errors="replace")[-16000:])
         if latest.exists():
-            parts.append("=== Minecraft latest.log ===\n" + latest.read_text(encoding="utf-8", errors="replace")[-12000:])
+            parts.append("=== Minecraft latest.log ===\n" + latest.read_text(encoding="utf-8", errors="replace")[-16000:])
         return "\n\n".join(parts) if parts else "No log yet."
 
     def explore_search(self, source: str, category: str, query: str, sort: str, version: str, loader: str) -> list[dict]:
@@ -507,6 +508,7 @@ class LauncherApi:
         req = urllib.request.Request(finfo["url"], headers={"User-Agent": "Glaxist-Launcher/2.0"})
         with urllib.request.urlopen(req, timeout=60) as resp:
             dest.write_bytes(resp.read())
+        self._append_log(instance_id, f"Installed Modrinth {finfo['filename']} -> {bucket}")
 
     def servers(self, force_refresh: bool = False) -> dict:
         try:
@@ -518,15 +520,22 @@ class LauncherApi:
         return {"sponsored": [], "community": [], "has_more": False}
 
     def add_server(self, instance_id: str, name: str, ip: str):
-        self._append_log(instance_id, f"Bookmarked server {name} ({ip})")
+        entry = {"name": name or ip, "ip": ip, "mode": "Cracked / Offline"}
+        servers = self.config.setdefault("cracked_servers", [])
+        if not any(s.get("ip") == ip for s in servers):
+            servers.append(entry)
+            self._save_config()
+        if instance_id:
+            self._append_log(instance_id, f"Saved cracked server {name} ({ip})")
 
-    def inject_skin(self, instance_id: str, src: str, model: str = "steve") -> dict:
+    def inject_skin(self, instance_id: str, src: str, model: str = "classic"):
+        if not instance_id:
+            return
         mc = self._mc_dir(instance_id)
-        saved = self._save_data_or_path(src, mc / "glaxist_skin")
-        meta = {"path": saved, "model": model or "steve", "updated_at": int(time.time())}
+        saved = self._save_data_or_path(src, mc / "glaxist_skin.png", filename_hint="glaxist_skin.png")
+        meta = {"path": saved, "model": model or "classic", "updated_at": int(time.time())}
         (mc / "glaxist_skin.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
         self._append_log(instance_id, f"Saved offline skin ({model}) -> {saved}")
-        return {"path": saved, "url": path_to_data_url(saved), "model": model}
 
     def check_update(self) -> str:
         return "Glaxist v2.0 is up to date."
@@ -538,6 +547,7 @@ class LauncherApi:
             return
         self.config["user"] = (username or "Glaxist").strip() or "Glaxist"
         self._save_config()
+        self.active_log_instance = instance_id
 
         def worker():
             mc_dir = self._mc_dir(instance_id)
@@ -546,7 +556,7 @@ class LauncherApi:
             ram_mb = int(inst.get("ram") or self.config.get("ram_mb") or 4096)
 
             self.status = f"Installing {version_str} ({loader})..."
-            self._append_log(instance_id, f"Starting install for {version_str} [{loader}]")
+            self._append_log(instance_id, f"Starting install for {version_str} [{loader}] (Offline/Cracked)")
 
             callback = {
                 "setStatus": lambda text: (setattr(self, "status", text), self._append_log(instance_id, text)),
@@ -592,7 +602,7 @@ class LauncherApi:
 
                 cmd = minecraft_launcher_lib.command.get_minecraft_command(launch_version, str(mc_dir), options)
                 self.status = f"Launching {launch_version}..."
-                self._append_log(instance_id, f"Launching command: {' '.join(cmd[:4])} ...")
+                self._append_log(instance_id, f"Launching offline session as {player_name}")
 
                 proc = subprocess.Popen(
                     cmd,
