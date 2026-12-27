@@ -706,12 +706,30 @@
     function openDiscord() { if (hasApi() && pywebview.api.open_discord) pywebview.api.open_discord(); else window.open(discordUrl, '_blank', 'noopener'); }
 
     function pickFileNative(mode, onPicked) {
-      if (hasApi() && pywebview.api.pick_file) { pywebview.api.pick_file(mode).then(res => { if (res) onPicked(res); }); return; }
-      const inp = $('fallback-file');
-      inp.accept = mode === 'font' ? '.ttf,.otf,.woff2' : (mode === 'audio' ? 'audio/*' : (mode === 'mc_asset' ? '.jar,.zip,.mrpack' : 'image/*'));
-      inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => onPicked({ path: f.name, name: f.name, data_url: r.result }); r.readAsDataURL(f); };
-      inp.click();
-    }
+  const fallback = () => {
+    const inp = $('fallback-file');
+    inp.value = '';
+    inp.accept = mode === 'font' ? '.ttf,.otf,.woff2'
+      : mode === 'audio' ? 'audio/*'
+      : mode === 'mc_asset' ? '.jar,.zip,.mrpack,.png'
+      : 'image/*,video/mp4,video/webm';
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => onPicked({ path: f.name, name: f.name, data_url: r.result });
+      r.readAsDataURL(f);
+    };
+    inp.click();
+  };
+  if (hasApi() && pywebview.api.pick_file) {
+    pywebview.api.pick_file(mode)
+      .then(res => { if (res && (res.data_url || res.path)) onPicked(res); else fallback(); })
+      .catch(() => fallback());
+    return;
+  }
+  fallback();
+}
 
     function renderTabIconRows() {
       const tbody = $('tab-icon-rows'); if (!tbody) return; tbody.innerHTML = '';
@@ -935,7 +953,16 @@
       }
     }
 
-    function addLocalContentToInstance() { if (!activeInstance) return; pickFileNative('mc_asset', async res => { if (!res.path || !hasApi() || !pywebview.api.upload_file) return; await pywebview.api.upload_file(activeInstance.id, manageBucket, res.path); await reloadManageContents(); notify(`Installed ${res.path.split(/[\\/]/).pop()}`); }); }
+    function addLocalContentToInstance() {
+  if (!activeInstance) return notify('Select an instance first');
+  pickFileNative('mc_asset', async res => {
+    const src = res.data_url || res.path || '';
+    if (!src || !hasApi() || !pywebview.api.upload_file) return;
+    await pywebview.api.upload_file(activeInstance.id, manageBucket, src, res.name || '');
+    await reloadManageContents();
+    notify(`Installed ${res.name || 'file'}`);
+  });
+}
     function openExploreForInstance() { if (activeInstance) setSelectOptions('sel-explore-target', selectStore.get('sel-explore-target')?.options || [], activeInstance.id); switchTab('explore'); }
     async function reloadInstanceLog() { if (activeInstance && hasApi() && pywebview.api.log) $('out').textContent = await pywebview.api.log(activeInstance.id); }
     async function saveInstanceManager() { if (!activeInstance || !hasApi()) return; await pywebview.api.update_instance_settings(activeInstance.id, Number($('mgr-ram').value || 4096), getSelectValue('sel-mgr-loader')); await refreshState(); notify('Instance settings saved'); }
