@@ -1,21 +1,54 @@
-name: build
+name: Build Glaxist
+
 on:
+  workflow_dispatch:
   push:
-    branches: [main]
-    tags: ["v*"]
-permissions:
-  contents: write
+    branches: [ main ]
+
 jobs:
-  windows:
+  build:
     runs-on: windows-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install -r requirements.txt
-      - run: pyinstaller --onefile --noconsole --name Glaxist --icon assets/glaxist.ico --add-data "ui;ui" main.py
-      - uses: actions/upload-artifact@v4
-        with: {name: Glaxist, path: dist/Glaxist.exe}
-      - if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with: {files: dist/Glaxist.exe}
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if (Test-Path requirements.txt) {
+            pip install -r requirements.txt
+          }
+          pip install pywebview minecraft-launcher-lib pyinstaller
+
+      - name: Build Glaxist.exe
+        shell: pwsh
+        run: |
+          $argsList = @(
+            '--noconfirm',
+            '--onefile',
+            '--windowed',
+            '--name', 'Glaxist',
+            '--add-data', 'ui;ui',
+            '--collect-all', 'minecraft_launcher_lib',
+            '--hidden-import', 'minecraft_launcher_lib',
+            '--hidden-import', 'webview'
+          )
+          if (Test-Path 'assets/glaxist.ico') {
+            $argsList += @('--icon', 'assets/glaxist.ico')
+          }
+          $argsList += 'main.py'
+          pyinstaller @argsList
+
+      - name: Upload Glaxist.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Glaxist-Windows
+          path: dist/Glaxist.exe
+          if-no-files-found: error
