@@ -21,12 +21,22 @@
       --radius: 14px;
       --btn-pad-y: 8px;
       --btn-pad-x: 13px;
+      --btn-scale: 1;
+      --btn-clip: none;
+      --btn-radius: calc(var(--radius) - 5px);
       --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
     }
 
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; overflow: hidden; }
     body { font-family: var(--font-ui); font-size: 14px; color: var(--text); background-color: var(--bg-base); }
+
+    body[data-btn-shape="pill"]      { --btn-radius: 999px; --btn-clip: none; }
+    body[data-btn-shape="sharp"]     { --btn-radius: 0px; --btn-clip: none; }
+    body[data-btn-shape="chamfer"]   { --btn-radius: 0px; --btn-clip: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
+    body[data-btn-shape="trapezoid"] { --btn-radius: 0px; --btn-clip: polygon(12% 0, 88% 0, 100% 100%, 0% 100%); }
+    body[data-btn-shape="chevron"]   { --btn-radius: 0px; --btn-clip: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%); }
+    body[data-btn-shape="triangle"]  { --btn-radius: 0px; --btn-clip: polygon(50% 0%, 0% 100%, 100% 100%); }
 
     #bg-layer, #bg-media { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; transform: translateZ(0); }
     #bg-layer {
@@ -118,6 +128,21 @@
     button.ghost { background: rgba(var(--input-rgb), calc(var(--input-alpha) * 0.75)); }
     button.danger { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; background: rgba(248, 113, 113, 0.16); }
     input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+
+    .content button:not(.g-select-btn):not(.g-select-item):not(.file-pick),
+    .topbar button:not(.discord-pill),
+    .nav-btn {
+      border-radius: var(--btn-radius);
+      clip-path: var(--btn-clip);
+      transform-origin: center;
+      font-size: calc(13px * var(--btn-scale));
+      padding: calc(var(--btn-pad-y) * var(--btn-scale)) calc(var(--btn-pad-x) * var(--btn-scale));
+    }
+
+    body[data-btn-shape="triangle"] .content button:not(.g-select-btn):not(.g-select-item):not(.file-pick),
+    body[data-btn-shape="triangle"] .topbar button:not(.discord-pill) {
+      padding-inline: calc(24px * var(--btn-scale));
+    }
 
     .g-select { position: relative; min-width: 128px; }
     .g-select-btn {
@@ -474,6 +499,27 @@
                 <div class="slider-box"><div class="slider-head"><span>Blur</span><span class="slider-val" id="blur-val">14px</span></div><input id="theme-blur" class="mr-slider" type="range" min="0" max="32" value="14" oninput="applyTheme()"></div>
               </div>
             </div>
+
+            <div class="card">
+              <h3 style="margin-top:0;">Buttons (Size &amp; Shape)</h3>
+              <div class="row" style="margin-bottom:12px;">
+                <div class="field" style="margin:0;min-width:190px;">
+                  <label>Shape Preset</label>
+                  <div class="g-select" id="sel-btn-shape" data-value="rounded"></div>
+                </div>
+                <div class="field" style="margin:0;flex:1;min-width:220px;">
+                  <label>Custom Polygon (optional CSS polygon points)</label>
+                  <input id="btn-custom-poly" placeholder="e.g. 8% 0, 92% 0, 100% 100%, 0% 100%" oninput="applyButtonStyle()">
+                </div>
+              </div>
+              <div class="slider-grid" style="margin-bottom:0;">
+                <div class="slider-box">
+                  <div class="slider-head"><span>Button Size</span><span class="slider-val" id="btn-scale-val">100%</span></div>
+                  <input id="btn-scale" class="mr-slider" type="range" min="75" max="135" value="100" oninput="applyButtonStyle()">
+                </div>
+              </div>
+            </div>
+
             <div class="card">
               <h3 style="margin-top:0;">Media, Font &amp; Sound</h3>
               <div class="field"><label>Background Image / Video</label><div class="row"><input id="bg-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()"><button type="button" class="file-pick" onclick="pickThemeAsset('bg')"><strong id="bg-file-label">Browse</strong><span>Media</span></button></div></div>
@@ -530,6 +576,16 @@
       { id: 'skin',      label: 'Skins',     path: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0' },
       { id: 'settings',  label: 'Settings',  path: 'M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' }
     ];
+    const BTN_SHAPES = [
+      { value: 'rounded',   label: 'Rounded' },
+      { value: 'pill',      label: 'Pill' },
+      { value: 'sharp',     label: 'Sharp Square' },
+      { value: 'chamfer',   label: 'Chamfer / Cut' },
+      { value: 'trapezoid', label: 'Trapezoid' },
+      { value: 'chevron',   label: 'Chevron' },
+      { value: 'triangle',  label: 'Triangle' },
+      { value: 'custom',    label: 'Custom Polygon' }
+    ];
 
     const $ = id => document.getElementById(id);
     const hasApi = () => !!(window.pywebview && window.pywebview.api);
@@ -574,6 +630,7 @@
           if (id === 'sel-kind') searchVersions();
           if (id === 'sel-explore-loader') exploreSearch();
           if (id === 'sel-skin-model') rebuild3dViewer();
+          if (id === 'sel-btn-shape') applyButtonStyle();
         };
         menu.appendChild(b);
       }
@@ -685,9 +742,31 @@
     async function clearAvatar() { setAvatarView(''); if (hasApi() && pywebview.api.clear_avatar) await pywebview.api.clear_avatar(); notify('Avatar removed'); }
 
     function syncSlider(el, valId, suffix) {
+      if (!el) return;
       const min = Number(el.min || 0), max = Number(el.max || 100), val = Number(el.value || 0);
       el.style.setProperty('--pct', ((val - min) / Math.max(1, max - min)) * 100 + '%');
       if ($(valId)) $(valId).textContent = val + suffix;
+    }
+
+    function applyButtonStyle() {
+      const shape = getSelectValue('sel-btn-shape') || 'rounded';
+      const scalePct = Number($('btn-scale')?.value || 100);
+      const customPoly = ($('btn-custom-poly')?.value || '').trim();
+
+      syncSlider($('btn-scale'), 'btn-scale-val', '%');
+      document.documentElement.style.setProperty('--btn-scale', (scalePct / 100).toFixed(2));
+      document.body.dataset.btnShape = shape;
+
+      if (shape === 'custom' && customPoly) {
+        document.documentElement.style.setProperty('--btn-clip', `polygon(${customPoly})`);
+      } else {
+        document.documentElement.style.removeProperty('--btn-clip');
+      }
+
+      try {
+        const prev = JSON.parse(localStorage.getItem('glaxist_theme') || '{}');
+        localStorage.setItem('glaxist_theme', JSON.stringify({ ...prev, btnShape: shape, btnScale: scalePct, btnCustomPoly: customPoly }));
+      } catch (_) {}
     }
 
     function applyTheme() {
@@ -718,10 +797,15 @@
     }
 
     function saveTheme() {
+      const prev = (() => { try { return JSON.parse(localStorage.getItem('glaxist_theme') || '{}'); } catch (_) { return {}; } })();
       const preset = {
+        ...prev,
         accent: $('theme-accent').value, glow: $('theme-glow').value, surface: $('theme-surface').value, input: $('theme-input').value,
         surfaceAlpha: $('theme-surface-alpha').value, inputAlpha: $('theme-input-alpha').value, radius: $('theme-radius').value, blur: $('theme-blur').value,
-        bgUrl: $('bg-url').value, bgDataUrl, fontUrl: $('font-url').value, soundUrl: $('sound-url').value
+        bgUrl: $('bg-url').value, bgDataUrl, fontUrl: $('font-url').value, soundUrl: $('sound-url').value,
+        btnShape: getSelectValue('sel-btn-shape') || 'rounded',
+        btnScale: Number($('btn-scale')?.value || 100),
+        btnCustomPoly: ($('btn-custom-poly')?.value || '').trim()
       };
       try { localStorage.setItem('glaxist_theme', JSON.stringify(preset)); } catch (_) {}
       if (hasApi() && pywebview.api.save_theme) pywebview.api.save_theme(preset);
@@ -732,7 +816,11 @@
       localStorage.removeItem('glaxist_theme'); bgDataUrl = '';
       $('theme-accent').value = '#1bd96a'; $('theme-glow').value = '#2a1b55'; $('theme-surface').value = '#0e111d'; $('theme-input').value = '#121624';
       $('theme-surface-alpha').value = '42'; $('theme-input-alpha').value = '56'; $('theme-radius').value = '14'; $('theme-blur').value = '14';
-      $('bg-url').value = ''; $('font-url').value = ''; $('sound-url').value = ''; applyTheme(); notify('Theme reset');
+      $('bg-url').value = ''; $('font-url').value = ''; $('sound-url').value = '';
+      setSelectOptions('sel-btn-shape', BTN_SHAPES, 'rounded');
+      if ($('btn-scale')) $('btn-scale').value = '100';
+      if ($('btn-custom-poly')) $('btn-custom-poly').value = '';
+      applyTheme(); applyButtonStyle(); notify('Theme reset');
     }
 
     function loadSavedTheme() {
@@ -743,8 +831,12 @@
         if (p.surfaceAlpha != null) $('theme-surface-alpha').value = p.surfaceAlpha; if (p.inputAlpha != null) $('theme-input-alpha').value = p.inputAlpha;
         if (p.radius) $('theme-radius').value = p.radius; if (p.blur) $('theme-blur').value = p.blur;
         if (p.bgUrl) $('bg-url').value = p.bgUrl; if (p.bgDataUrl) bgDataUrl = p.bgDataUrl;
-        if (p.fontUrl) $('font-url').value = p.fontUrl; if (p.soundUrl) $('sound-url').value = p.soundUrl; applyTheme();
+        if (p.fontUrl) $('font-url').value = p.fontUrl; if (p.soundUrl) $('sound-url').value = p.soundUrl;
+        if (p.btnShape) setSelectOptions('sel-btn-shape', BTN_SHAPES, p.btnShape);
+        if (p.btnScale != null && $('btn-scale')) $('btn-scale').value = p.btnScale;
+        if (p.btnCustomPoly != null && $('btn-custom-poly')) $('btn-custom-poly').value = p.btnCustomPoly;
       } catch (_) {}
+      applyTheme(); applyButtonStyle();
     }
 
     async function loadCommunityNews() {
@@ -973,6 +1065,7 @@
     setSelectOptions('sel-explore-loader', [{value:'',label:'Any'},{value:'fabric',label:'Fabric'},{value:'neoforge',label:'NeoForge'},{value:'forge',label:'Forge'},{value:'quilt',label:'Quilt'}], '');
     setSelectOptions('sel-upload-type', [{value:'mods',label:'Mods (.jar)'},{value:'saves',label:'Maps (.zip)'},{value:'resourcepacks',label:'Resource Packs'},{value:'shaderpacks',label:'Shaders'},{value:'datapacks',label:'Data Packs'},{value:'modpacks',label:'Modpacks'}], 'mods');
     setSelectOptions('sel-skin-model', [{value:'classic',label:'Classic'},{value:'slim',label:'Slim'}], 'classic');
+    setSelectOptions('sel-btn-shape', BTN_SHAPES, 'rounded');
 
     $('ico-update').innerHTML = svgIcon('M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6');
     $('user').addEventListener('input', () => { $('user').dataset.dirty = '1'; setAvatarView(localStorage.getItem('glaxist_avatar') || ''); updateOfflineUuidPreview(); });
