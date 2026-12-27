@@ -2,3 +2,4 @@ pywebview
 requests
 pyinstaller
 pillow
+minecraft-launcher-lib
