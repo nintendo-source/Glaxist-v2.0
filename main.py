@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import urllib.parse
@@ -16,11 +17,24 @@ from pathlib import Path
 import minecraft_launcher_lib
 import webview
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
+
+def get_base_dir() -> Path:
+    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+
+
+def get_data_dir() -> Path:
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        return Path(appdata) / "GlaxistApp"
+    return Path(__file__).resolve().parent / "data"
+
+
+BASE_DIR = get_base_dir()
+DATA_DIR = get_data_dir()
 INSTANCES_DIR = DATA_DIR / "instances"
 ICONS_DIR = DATA_DIR / "icons"
 RUNTIMES_DIR = DATA_DIR / "runtimes"
+WEBVIEW_DIR = DATA_DIR / "webview"
 CONFIG_FILE = DATA_DIR / "launcher.json"
 UI_FILE = BASE_DIR / "ui" / "index.html"
 
@@ -72,12 +86,10 @@ def get_or_install_java(version_str: str, log_fn=None) -> str:
     major = target_java_major(version_str)
     install_dir = RUNTIMES_DIR / f"java-{major}"
 
-    # 1. Reuse already-downloaded Glaxist runtime
     existing = _find_javaw(install_dir)
     if existing:
         return existing
 
-    # 2. Reuse Modrinth cache if present
     appdata = os.environ.get("APPDATA", "")
     modrinth_java = Path(appdata) / "ModrinthApp" / "meta" / "java_versions"
     if modrinth_java.exists():
@@ -87,7 +99,6 @@ def get_or_install_java(version_str: str, log_fn=None) -> str:
                 if f"zulu{major}" in low or f"jre{major}" in low or f"java-{major}" in low:
                     return str(Path(root) / "javaw.exe")
 
-    # 3. Download Eclipse Temurin JRE zip directly (user-space, no admin)
     RUNTIMES_DIR.mkdir(parents=True, exist_ok=True)
     zip_path = RUNTIMES_DIR / f"temurin-{major}.zip"
     api_url = (
@@ -133,6 +144,7 @@ class LauncherApi:
         INSTANCES_DIR.mkdir(parents=True, exist_ok=True)
         ICONS_DIR.mkdir(parents=True, exist_ok=True)
         RUNTIMES_DIR.mkdir(parents=True, exist_ok=True)
+        WEBVIEW_DIR.mkdir(parents=True, exist_ok=True)
         self.config = self._load_config()
         self.status = "Offline ready"
         self._versions_cache = None
@@ -305,7 +317,7 @@ class LauncherApi:
     def instance_contents(self, instance_id: str) -> dict:
         mc = self._mc_dir(instance_id)
         result = {}
-        for bucket in ("mods", "resourcepacks", "datapacks", "shaderpacks", "saves"):
+        for bucket in ("mods", "resourcepacks", "shaderpacks", "datapacks", "saves"):
             folder = mc / bucket
             rows = []
             for p in sorted(folder.iterdir(), key=lambda x: x.name.lower()):
@@ -521,7 +533,10 @@ def main():
         height=740,
         min_size=(920, 600),
     )
-    webview.start(debug=False)
+    try:
+        webview.start(debug=False, storage_path=str(WEBVIEW_DIR), private_mode=False)
+    except TypeError:
+        webview.start(debug=False)
 
 
 if __name__ == "__main__":
