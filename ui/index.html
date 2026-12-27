@@ -1,1081 +1,398 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Glaxist</title>
   <style>
     :root {
-      --bg-base: #07080e;
-      --bg-glow: #2a1b55;
-      --accent: #1bd96a;
-      --accent-2: #22d3ee;
-      --surface-rgb: 14, 17, 29;
-      --surface-alpha: 0.42;
-      --input-rgb: 18, 22, 36;
-      --input-alpha: 0.56;
-      --glass-border: rgba(255, 255, 255, 0.18);
-      --glass-blur: 14px;
-      --text: #eef0ff;
-      --muted: #b7bfd9;
-      --radius: 14px;
-      --btn-pad-y: 8px;
-      --btn-pad-x: 13px;
-      --btn-scale: 1;
-      --btn-clip: none;
-      --btn-radius: calc(var(--radius) - 5px);
-      --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --bg: #0b0e14;
+      --panel: rgba(18, 24, 36, 0.72);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #eef3ff;
+      --muted: #9fb0cc;
+      --accent: #6aa6ff;
     }
-
-    * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; overflow: hidden; }
-    body { font-family: var(--font-ui); font-size: 14px; color: var(--text); background-color: var(--bg-base); }
-
-    body[data-btn-shape="pill"]      { --btn-radius: 999px; --btn-clip: none; }
-    body[data-btn-shape="sharp"]     { --btn-radius: 0px; --btn-clip: none; }
-    body[data-btn-shape="chamfer"]   { --btn-radius: 0px; --btn-clip: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
-    body[data-btn-shape="trapezoid"] { --btn-radius: 0px; --btn-clip: polygon(12% 0, 88% 0, 100% 100%, 0% 100%); }
-    body[data-btn-shape="chevron"]   { --btn-radius: 0px; --btn-clip: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%); }
-    body[data-btn-shape="triangle"]  { --btn-radius: 0px; --btn-clip: polygon(50% 0%, 0% 100%, 100% 100%); }
-
-    #bg-layer, #bg-media { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; transform: translateZ(0); }
-    #bg-layer {
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--bg);
+      overflow-x: hidden;
+    }
+    #bgLayer {
+      position: fixed;
+      inset: 0;
       z-index: -2;
-      background:
-        radial-gradient(circle at 82% 8%, color-mix(in srgb, var(--bg-glow) 75%, transparent), transparent 55%),
-        radial-gradient(circle at 12% 92%, color-mix(in srgb, var(--accent-2) 20%, transparent), transparent 50%),
-        var(--bg-base);
-      background-size: cover; background-position: center; background-repeat: no-repeat;
+      background-size: cover;
+      background-position: center;
+      background-color: #0b0e14;
     }
-    #bg-media { z-index: -1; object-fit: cover; display: none; }
-
-    .app { display: grid; grid-template-columns: 232px 1fr; height: 100vh; position: relative; }
-    .sidebar {
-      display: flex; flex-direction: column; gap: 6px; padding: 16px 12px;
-      background: rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.08));
-      backdrop-filter: blur(var(--glass-blur)); border-right: 1px solid var(--glass-border);
+    #bgVideo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+      display: none;
     }
-    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; font-weight: 700; letter-spacing: 0.05em; font-size: 16px; }
-    .brand svg { width: 24px; height: 24px; color: var(--accent); flex: none; }
-
-    .nav-btn {
-      display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px;
-      border-radius: calc(var(--radius) - 4px); border: 1px solid transparent;
-      background: transparent; color: var(--muted); text-align: left; cursor: pointer;
-      transition: background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1), color 180ms ease, border-color 180ms ease, transform 140ms ease;
+    .shell {
+      max-width: 1060px;
+      margin: 24px auto;
+      padding: 20px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
     }
-    .nav-btn:hover { color: var(--text); background: rgba(var(--input-rgb), var(--input-alpha)); transform: translateX(2px); }
-    .nav-btn.active { color: var(--text); background: rgba(var(--input-rgb), calc(var(--input-alpha) + 0.14)); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
-    .nav-icon { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-    .nav-icon svg, .nav-icon img { width: 18px; height: 18px; object-fit: contain; }
-
-    .profile-box {
-      margin-top: auto; padding: 10px; border-radius: var(--radius);
-      background: rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.12));
-      border: 1px solid var(--glass-border); display: flex; flex-direction: column; gap: 8px;
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
     }
-    .profile-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-
-    .main { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 22px; border-bottom: 1px solid var(--glass-border);
-      background: rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.08)); backdrop-filter: blur(var(--glass-blur));
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, input, select {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 13px;
     }
-    .page-title { margin: 0; font-size: 18px; font-weight: 600; }
-
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px;
-      border-radius: 999px; border: 1px solid var(--glass-border);
-      background: rgba(var(--input-rgb), var(--input-alpha)); font-size: 12px; color: var(--muted);
-    }
-    .discord-pill {
-      display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px;
-      border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.38);
-      background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(12px);
-      color: #ffffff; font-weight: 600; cursor: pointer;
-      transition: background-color 180ms ease, border-color 180ms ease, transform 140ms ease;
-    }
-    .discord-pill:hover { background: rgba(255, 255, 255, 0.26); border-color: rgba(255, 255, 255, 0.7); transform: translateY(-1px); }
-
-    .content { flex: 1; overflow-y: auto; padding: 20px 22px 44px; scroll-behavior: smooth; }
-    .tab-panel { display: none; opacity: 0; transform: translateY(8px); }
-    .tab-panel.active { display: block; animation: panelIn 220ms cubic-bezier(0.2, 0.85, 0.25, 1) forwards; }
-    @keyframes panelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-
+    button { cursor: pointer; }
+    button.primary { background: var(--accent); color: #061022; border: none; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
     .card {
-      background: rgba(var(--surface-rgb), var(--surface-alpha));
-      border: 1px solid var(--glass-border); backdrop-filter: blur(var(--glass-blur));
-      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(10, 14, 22, 0.55);
     }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-
-    input, button {
-      font-family: inherit; font-size: 13px; color: var(--text);
-      background: rgba(var(--input-rgb), var(--input-alpha));
-      border: 1px solid var(--glass-border); border-radius: calc(var(--radius) - 5px);
-      padding: var(--btn-pad-y) var(--btn-pad-x);
-      transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+    .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    .row input { flex: 1; min-width: 0; }
+    .preview {
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
     }
-    input[type="color"] { padding: 2px; width: 48px; height: 34px; cursor: pointer; }
-    button { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
-    button:hover:not(:disabled) { border-color: var(--accent); }
-    button:active:not(:disabled) { transform: scale(0.97); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    button.primary { background: color-mix(in srgb, var(--accent) 26%, rgba(var(--input-rgb), var(--input-alpha))); border-color: var(--accent); font-weight: 600; }
-    button.ghost { background: rgba(var(--input-rgb), calc(var(--input-alpha) * 0.75)); }
-    button.danger { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; background: rgba(248, 113, 113, 0.16); }
-    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-
-    .content button:not(.g-select-btn):not(.g-select-item):not(.file-pick),
-    .topbar button:not(.discord-pill),
-    .nav-btn {
-      border-radius: var(--btn-radius);
-      clip-path: var(--btn-clip);
-      transform-origin: center;
-      font-size: calc(13px * var(--btn-scale));
-      padding: calc(var(--btn-pad-y) * var(--btn-scale)) calc(var(--btn-pad-x) * var(--btn-scale));
-    }
-
-    body[data-btn-shape="triangle"] .content button:not(.g-select-btn):not(.g-select-item):not(.file-pick),
-    body[data-btn-shape="triangle"] .topbar button:not(.discord-pill) {
-      padding-inline: calc(24px * var(--btn-scale));
-    }
-
-    .g-select { position: relative; min-width: 128px; }
-    .g-select-btn {
-      width: 100%; justify-content: space-between; gap: 10px;
-      background: rgba(var(--input-rgb), calc(var(--input-alpha) + 0.14));
-      border: 1px solid var(--glass-border); border-radius: calc(var(--radius) - 5px);
-      padding: var(--btn-pad-y) var(--btn-pad-x); color: var(--text);
-    }
-    .g-select-menu {
-      position: fixed; z-index: 120; min-width: 160px; max-height: 240px; overflow-y: auto;
-      padding: 5px; border-radius: calc(var(--radius) - 4px);
-      background: rgba(var(--surface-rgb), 0.95); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--glass-border));
-      backdrop-filter: blur(18px); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); display: none;
-    }
-    .g-select-menu.open { display: block; animation: panelIn 130ms ease forwards; }
-    .g-select-item {
-      width: 100%; justify-content: flex-start; border: none; border-radius: 8px;
-      background: transparent; color: var(--text); padding: 7px 10px; font-weight: 500;
-    }
-    .g-select-item:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); color: #fff; }
-    .g-select-item.active { background: color-mix(in srgb, var(--accent) 34%, transparent); color: #fff; font-weight: 600; }
-
-    .subtab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .subtab-btn.active { background: color-mix(in srgb, var(--accent) 22%, rgba(var(--input-rgb), var(--input-alpha))); border-color: var(--accent); color: #fff; font-weight: 600; }
-    .settings-pane { display: none; }
-    .settings-pane.active { display: block; animation: panelIn 180ms ease forwards; }
-
-    .mgr-hero {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
-      padding: 18px; border-radius: var(--radius);
-      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), rgba(var(--surface-rgb), calc(var(--surface-alpha) + 0.1)));
-      border: 1px solid var(--glass-border); margin-bottom: 14px;
-    }
-    .content-table { width: 100%; border-collapse: collapse; }
-    .content-table th, .content-table td { padding: 10px 12px; border-bottom: 1px solid var(--glass-border); text-align: left; vertical-align: middle; }
-    .content-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
-
-    .switch { position: relative; display: inline-block; width: 42px; height: 24px; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .switch-slider {
-      position: absolute; inset: 0; cursor: pointer; border-radius: 999px;
-      background: rgba(var(--input-rgb), var(--input-alpha)); border: 1px solid var(--glass-border); transition: 180ms ease;
-    }
-    .switch-slider::before {
-      content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px;
-      border-radius: 999px; background: #fff; transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .switch input:checked + .switch-slider { background: var(--accent); border-color: var(--accent); }
-    .switch input:checked + .switch-slider::before { transform: translateX(18px); }
-
-    .slider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
-    .slider-box { padding: 10px 12px; border-radius: 10px; background: rgba(var(--input-rgb), calc(var(--input-alpha) * 0.85)); border: 1px solid var(--glass-border); }
-    .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-    .slider-val { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-    input[type="range"].mr-slider {
-      -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; border: none; padding: 0; cursor: pointer;
-      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), rgba(255,255,255,0.22) var(--pct, 50%), rgba(255,255,255,0.22) 100%);
-    }
-    input[type="range"].mr-slider::-webkit-slider-thumb {
-      -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 999px;
-      background: #fff; border: 2px solid var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.45);
-    }
-
-    .settings-discord-footer {
-      display: flex; align-items: center; justify-content: space-between; gap: 14px;
-      padding: 16px 18px; border-radius: var(--radius);
-      border: 1px solid rgba(255, 255, 255, 0.36); background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(14px);
-    }
-    .settings-discord-meta { display: flex; align-items: center; gap: 12px; }
-    .settings-discord-badge {
-      width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
-      background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.34); color: #fff; flex: none;
-    }
-
-    .file-pick {
-      display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 7px 12px; border-radius: calc(var(--radius) - 5px);
-      border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha));
-      color: var(--text); cursor: pointer; min-width: 150px; max-width: 260px;
-    }
-    .file-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
-
-    svg.ico { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-    .badge {
-      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
-      font-size: 11px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-      color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent);
-    }
-    .inst-logo { width: 48px; height: 48px; border-radius: 11px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha)); flex: none; }
-    .srv-logo { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha)); flex: none; }
-    .dropzone { border: 1.5px dashed var(--glass-border); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--muted); }
-    .dropzone.dragover { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-    .skin-stage { width: 240px; height: 280px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(var(--input-rgb), var(--input-alpha)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .skin-preview-2d { width: 144px; height: 144px; image-rendering: pixelated; }
-    pre { margin: 0; max-height: 280px; overflow: auto; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--text); }
-    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
-    .field label { font-size: 12px; color: var(--muted); }
-    .icon-table { width: 100%; border-collapse: collapse; }
-    .icon-table th, .icon-table td { padding: 8px 10px; border-bottom: 1px solid var(--glass-border); text-align: left; vertical-align: middle; }
-    .icon-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-
-    .toast {
-      position: fixed; right: 20px; bottom: 20px; z-index: 200;
-      padding: 10px 14px; border-radius: 10px;
-      background: rgba(var(--surface-rgb), 0.94); border: 1px solid var(--accent);
-      color: #fff; font-size: 13px; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
-      opacity: 0; transform: translateY(10px); pointer-events: none; transition: 180ms ease;
-    }
-    .toast.show { opacity: 1; transform: translateY(0); }
+    .page { display: none; }
+    .page.active { display: block; }
+    .status { font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
-  <div id="bg-layer"></div>
-  <video id="bg-media" autoplay loop muted playsinline></video>
-  <input type="file" id="fallback-file" hidden>
-  <div class="g-select-menu" id="g-select-menu"></div>
-  <div class="toast" id="toast"></div>
+  <div id="bgLayer"></div>
+  <video id="bgVideo" autoplay loop muted playsinline></video>
 
-  <div class="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/>
-          <polyline points="12 22 12 12"/><polyline points="21 7 12 12 3 7"/>
-        </svg>
-        <span>GLAXIST</span>
+  <div class="shell">
+    <div class="top">
+      <div class="tabs">
+        <button data-tab="home">Home</button>
+        <button data-tab="profile">Profile & Skins</button>
+        <button data-tab="settings" class="primary">Settings</button>
       </div>
-      <nav id="nav"></nav>
-      <div class="profile-box">
-        <div class="row" style="gap:10px;align-items:center;">
-          <button type="button" onclick="pickAvatar()" title="Change profile picture" style="padding:0;width:42px;height:42px;border-radius:999px;overflow:hidden;flex:none;justify-content:center;">
-            <img id="avatar-img" alt="Avatar" style="display:none;width:100%;height:100%;object-fit:cover;">
-            <span id="avatar-fallback" style="font-weight:700;font-size:14px;">G</span>
-          </button>
-          <div style="min-width:0;flex:1;">
-            <span class="profile-label">Offline Identity</span>
-            <input id="user" maxlength="16" placeholder="Glaxist" value="Glaxist" style="width:100%;margin-top:4px;">
+      <div class="status" id="statusText">Loading...</div>
+    </div>
+
+    <div class="page" id="page-home">
+      <div class="grid">
+        <div class="card">
+          <h3>Create Instance</h3>
+          <div class="row"><input id="instName" placeholder="Instance name" /></div>
+          <div class="row">
+            <input id="instVersion" value="1.21.11" placeholder="Version" />
+            <select id="instLoader">
+              <option value="vanilla">vanilla</option>
+              <option value="fabric">fabric</option>
+              <option value="quilt">quilt</option>
+            </select>
+          </div>
+          <div class="row"><button class="primary" id="createInstBtn">Create</button></div>
+        </div>
+        <div class="card">
+          <h3>Instances</h3>
+          <div id="instList"></div>
+          <div class="row">
+            <img id="logoPreview" class="preview" alt="Logo" />
+            <button id="pickLogoBtn">Upload Logo</button>
+            <button class="primary" id="playBtn">Play</button>
           </div>
         </div>
-        <span id="uuid-preview" style="font-size:11px;color:var(--muted);word-break:break-all;"></span>
       </div>
-    </aside>
+    </div>
 
-    <div class="main">
-      <header class="topbar">
-        <h1 class="page-title" id="page-title">Instances</h1>
+    <div class="page" id="page-profile">
+      <div class="grid">
+        <div class="card">
+          <h3>Avatar</h3>
+          <div class="row">
+            <img id="avatarPreview" class="preview" alt="Avatar" />
+            <input id="usernameInput" value="Glaxist" />
+          </div>
+          <div class="row">
+            <button id="pickAvatarBtn">Upload Avatar</button>
+            <button id="clearAvatarBtn">Clear</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Offline Skin</h3>
+          <div class="row">
+            <img id="skinPreview" class="preview" alt="Skin" />
+            <select id="skinModel">
+              <option value="steve">steve</option>
+              <option value="alex">alex</option>
+            </select>
+          </div>
+          <div class="row"><button id="pickSkinBtn">Upload & Inject Skin</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page active" id="page-settings">
+      <div class="card">
+        <h3>Media, Font & Sound</h3>
         <div class="row">
-          <span class="status-pill" id="status">Offline ready</span>
-          <button type="button" class="discord-pill" onclick="openDiscord()" title="Join Glaxist Discord">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0A13.7 13.7 0 0 0 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.6.2 18.2a20 20 0 0 0 6.1 3.1 14.8 14.8 0 0 0 1.3-2.1 12.9 12.9 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a20 20 0 0 0 6.1-3.1c.5-5.3-.8-9.8-3.5-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Zm8 0c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Z"/></svg>
-            <span>Discord</span>
-          </button>
-          <button id="btn-update" onclick="checkUpdate()"><span id="ico-update"></span><span>Updates</span></button>
+          <input id="bgInput" placeholder="Background image or video (.png, .mp4, .webm)" />
+          <button id="pickBgBtn">Media</button>
         </div>
-      </header>
-
-      <main class="content">
-        <!-- INSTANCES -->
-        <section class="tab-panel active" id="tab-instances">
-          <div class="card">
-            <div class="row">
-              <input id="name" placeholder="Instance name">
-              <div class="g-select" id="sel-kind" data-value="release"></div>
-              <input id="q" placeholder="Search Mojang versions" oninput="searchVersions()">
-              <div class="g-select" id="sel-ver" data-value=""></div>
-              <div class="g-select" id="sel-loader" data-value="vanilla"></div>
-              <button class="primary" onclick="createInstance()">Create instance</button>
-            </div>
-          </div>
-          <div class="grid" id="instances-grid"></div>
-        </section>
-
-        <!-- MANAGE -->
-        <section class="tab-panel" id="tab-manage">
-          <div class="mgr-hero">
-            <div class="row" style="gap:14px;">
-              <img id="mgr-logo" class="inst-logo" style="width:64px;height:64px;" alt="">
-              <div>
-                <div class="row" style="gap:8px;"><h2 id="mgr-title" style="margin:0;font-size:22px;">No instance selected</h2><span class="badge" id="mgr-meta">Fabric · 1.21.11</span></div>
-                <div style="font-size:12px;color:var(--muted);margin-top:4px;" id="mgr-path"></div>
-              </div>
-            </div>
-            <div class="row">
-              <button class="primary" id="mgr-play-btn">Play</button>
-              <button class="ghost" id="mgr-logo-btn">Change logo</button>
-              <button class="ghost" id="mgr-folder-btn">Open folder</button>
-              <button class="ghost" onclick="switchTab('instances')">Back</button>
-            </div>
-          </div>
-
-          <div class="subtab-bar">
-            <button class="subtab-btn active" data-sub="content" onclick="switchManageSub('content')">Content</button>
-            <button class="subtab-btn" data-sub="logs" onclick="switchManageSub('logs')">Logs</button>
-            <button class="subtab-btn" data-sub="options" onclick="switchManageSub('options')">Instance Settings</button>
-          </div>
-
-          <div id="mgr-pane-content" class="card">
-            <div class="row" style="justify-content:space-between;margin-bottom:12px;">
-              <div class="row" id="mgr-pills">
-                <button class="primary" data-bucket="mods" onclick="pickManageBucket('mods')">Mods</button>
-                <button data-bucket="resourcepacks" onclick="pickManageBucket('resourcepacks')">Resource Packs</button>
-                <button data-bucket="datapacks" onclick="pickManageBucket('datapacks')">Data Packs</button>
-                <button data-bucket="shaderpacks" onclick="pickManageBucket('shaderpacks')">Shaders</button>
-                <button data-bucket="saves" onclick="pickManageBucket('saves')">Worlds</button>
-              </div>
-              <div class="row">
-                <input id="mgr-search" placeholder="Filter content..." oninput="renderManageTable()">
-                <button class="primary" onclick="addLocalContentToInstance()">+ Add content</button>
-                <button class="ghost" onclick="openExploreForInstance()">Browse Modrinth</button>
-              </div>
-            </div>
-            <table class="content-table">
-              <thead><tr><th>Project / File</th><th>Type</th><th>Enabled</th><th>Actions</th></tr></thead>
-              <tbody id="mgr-table-body"></tbody>
-            </table>
-          </div>
-
-          <div id="mgr-pane-logs" class="card" style="display:none;">
-            <div class="row" style="justify-content:space-between;margin-bottom:10px;"><strong>Instance Log</strong><button class="ghost" onclick="reloadInstanceLog()">Refresh</button></div>
-            <pre id="out">No logs yet.</pre>
-          </div>
-
-          <div id="mgr-pane-options" class="card" style="display:none;">
-            <div class="grid-2">
-              <div class="field"><label>Allocated RAM (MB)</label><input id="mgr-ram" type="number" min="1024" step="512" value="4096"></div>
-              <div class="field"><label>Loader</label><div class="g-select" id="sel-mgr-loader" data-value="vanilla"></div></div>
-            </div>
-            <button class="primary" onclick="saveInstanceManager()">Save instance settings</button>
-          </div>
-        </section>
-
-        <!-- EXPLORE -->
-        <section class="tab-panel" id="tab-explore">
-          <div style="display:grid;grid-template-columns:1fr 240px;gap:14px;align-items:start;">
-            <div>
-              <div class="card">
-                <div class="row" id="explore-pills" style="margin-bottom:10px;">
-                  <button class="primary" data-cat="modpack" onclick="pickCategory('modpack')">Modpacks</button>
-                  <button data-cat="mod" onclick="pickCategory('mod')">Mods</button>
-                  <button data-cat="resourcepack" onclick="pickCategory('resourcepack')">Resource Packs</button>
-                  <button data-cat="datapack" onclick="pickCategory('datapack')">Data Packs</button>
-                  <button data-cat="shader" onclick="pickCategory('shader')">Shaders</button>
-                </div>
-                <div class="row">
-                  <input id="explore-q" placeholder="Search Modrinth mods, modpacks, shaders..." style="flex:1;min-width:190px;" onkeydown="if(event.key==='Enter')exploreSearch()">
-                  <div class="g-select" id="sel-explore-target" data-value=""></div>
-                  <button class="primary" onclick="exploreSearch()">Search</button>
-                </div>
-              </div>
-              <div id="explore-results" style="display:flex;flex-direction:column;gap:10px;"></div>
-            </div>
-            <aside class="card" style="position:sticky;top:0;">
-              <strong style="display:block;margin-bottom:10px;">Filters</strong>
-              <div class="field"><label>Sort by</label><div class="g-select" id="sel-explore-sort" data-value="relevance"></div></div>
-              <div class="field"><label>Game version</label><input id="explore-ver" placeholder="e.g. 1.21.11, 26.2" onchange="exploreSearch()"></div>
-              <div class="field"><label>Loader</label><div class="g-select" id="sel-explore-loader" data-value=""></div></div>
-            </aside>
-          </div>
-        </section>
-
-        <!-- SERVERS -->
-        <section class="tab-panel" id="tab-servers">
-          <div class="card">
-            <div class="row" style="justify-content:space-between;">
-              <div class="row" style="flex:1;min-width:240px;">
-                <input id="server-q" placeholder="Search servers or paste any IP:port..." style="flex:1;min-width:180px;" oninput="renderServers()" onkeydown="if(event.key==='Enter')pingCustomServer()">
-                <div class="g-select" id="sel-server-target" data-value=""></div>
-                <button class="ghost" onclick="pingCustomServer()">Check IP</button>
-              </div>
-              <button class="primary" onclick="loadServers(true, 1)">Refresh live list</button>
-            </div>
-          </div>
-          <div class="card">
-            <div class="row" style="margin-bottom:10px;"><strong>Sponsored Servers</strong><span class="badge">Promoted</span></div>
-            <div class="grid" id="servers-sponsored"></div>
-          </div>
-          <div class="card">
-            <div class="row" style="justify-content:space-between;margin-bottom:10px;">
-              <strong>Live Cracked Servers</strong>
-              <span id="server-count" style="font-size:12px;color:var(--muted);">0 loaded</span>
-            </div>
-            <div class="grid" id="servers-community"></div>
-            <div class="row" style="justify-content:center;margin-top:14px;">
-              <button class="primary" id="btn-load-more-servers" onclick="loadMoreServers()" disabled>No more pages</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- UPLOADS -->
-        <section class="tab-panel" id="tab-upload">
-          <div class="card">
-            <div class="row" style="margin-bottom:12px;">
-              <div class="g-select" id="sel-upload-target" data-value=""></div>
-              <div class="g-select" id="sel-upload-type" data-value="mods"></div>
-              <button type="button" class="file-pick" onclick="pickUploadFile()"><strong id="upload-file-label">Browse file</strong><span>.jar / .zip</span></button>
-            </div>
-            <div class="dropzone" id="dropzone">Drop files here to install them into the selected instance folder.</div>
-          </div>
-        </section>
-
-        <!-- SKINS -->
-        <section class="tab-panel" id="tab-skin">
-          <div class="grid-2">
-            <div class="card">
-              <div class="field"><label>Target Instance (Offline / Single-Player)</label><div class="g-select" id="sel-skin-target" data-value=""></div></div>
-              <div class="field"><label>Skin PNG</label><button type="button" class="file-pick" onclick="pickSkinFile()"><strong id="skin-file-label">Choose skin</strong><span>PNG</span></button></div>
-              <div class="field"><label>Model Type</label><div class="g-select" id="sel-skin-model" data-value="classic"></div></div>
-              <button class="primary" onclick="injectSkin()">Inject skin</button>
-            </div>
-            <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:10px;">
-              <span class="profile-label">3D Skin Preview</span>
-              <div class="skin-stage"><canvas id="skin-canvas" width="240" height="280"></canvas><img id="skin-img" class="skin-preview-2d" alt="" style="display:none;"></div>
-              <span id="skin-info" style="font-size:12px;color:var(--muted);">No skin selected</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- SETTINGS -->
-        <section class="tab-panel" id="tab-settings">
-          <div class="subtab-bar" id="settings-subtabs">
-            <button class="subtab-btn active" data-spane="general" onclick="switchSettingsPane('general')">General</button>
-            <button class="subtab-btn" data-spane="appearance" onclick="switchSettingsPane('appearance')">Appearance</button>
-            <button class="subtab-btn" data-spane="icons" onclick="switchSettingsPane('icons')">Icons</button>
-            <button class="subtab-btn" data-spane="community" onclick="switchSettingsPane('community')">Community</button>
-          </div>
-
-          <div class="settings-pane active" id="spane-general">
-            <div class="card">
-              <h3 style="margin-top:0;">Performance &amp; Memory</h3>
-              <div class="row" style="align-items:flex-end;">
-                <div class="field" style="margin:0;flex:1;min-width:220px;"><label>Allocated RAM (MB)</label><input id="ram-mb" type="number" min="1024" step="512" value="4096"></div>
-                <button class="primary" onclick="saveGeneral()">Save memory</button>
-              </div>
-            </div>
-            <div class="card">
-              <h3 style="margin-top:0;">Account</h3>
-              <button class="ghost" onclick="clearAvatar()">Remove avatar</button>
-            </div>
-          </div>
-
-          <div class="settings-pane" id="spane-appearance">
-            <div class="card">
-              <h3 style="margin-top:0;">Colors &amp; Transparency</h3>
-              <div class="row" style="margin-bottom:12px;gap:16px;">
-                <div class="field" style="margin:0;"><label>Accent</label><input id="theme-accent" type="color" value="#1bd96a" oninput="applyTheme()"></div>
-                <div class="field" style="margin:0;"><label>Glow</label><input id="theme-glow" type="color" value="#2a1b55" oninput="applyTheme()"></div>
-                <div class="field" style="margin:0;"><label>Card Tint</label><input id="theme-surface" type="color" value="#0e111d" oninput="applyTheme()"></div>
-                <div class="field" style="margin:0;"><label>Input Tint</label><input id="theme-input" type="color" value="#121624" oninput="applyTheme()"></div>
-              </div>
-              <div class="slider-grid">
-                <div class="slider-box"><div class="slider-head"><span>Card Opacity</span><span class="slider-val" id="surface-alpha-val">42%</span></div><input id="theme-surface-alpha" class="mr-slider" type="range" min="0" max="95" value="42" oninput="applyTheme()"></div>
-                <div class="slider-box"><div class="slider-head"><span>Input Opacity</span><span class="slider-val" id="input-alpha-val">56%</span></div><input id="theme-input-alpha" class="mr-slider" type="range" min="0" max="95" value="56" oninput="applyTheme()"></div>
-                <div class="slider-box"><div class="slider-head"><span>Radius</span><span class="slider-val" id="radius-val">14px</span></div><input id="theme-radius" class="mr-slider" type="range" min="0" max="28" value="14" oninput="applyTheme()"></div>
-                <div class="slider-box"><div class="slider-head"><span>Blur</span><span class="slider-val" id="blur-val">14px</span></div><input id="theme-blur" class="mr-slider" type="range" min="0" max="32" value="14" oninput="applyTheme()"></div>
-              </div>
-            </div>
-
-            <div class="card">
-              <h3 style="margin-top:0;">Buttons (Size &amp; Shape)</h3>
-              <div class="row" style="margin-bottom:12px;">
-                <div class="field" style="margin:0;min-width:190px;">
-                  <label>Shape Preset</label>
-                  <div class="g-select" id="sel-btn-shape" data-value="rounded"></div>
-                </div>
-                <div class="field" style="margin:0;flex:1;min-width:220px;">
-                  <label>Custom Polygon (optional CSS polygon points)</label>
-                  <input id="btn-custom-poly" placeholder="e.g. 8% 0, 92% 0, 100% 100%, 0% 100%" oninput="applyButtonStyle()">
-                </div>
-              </div>
-              <div class="slider-grid" style="margin-bottom:0;">
-                <div class="slider-box">
-                  <div class="slider-head"><span>Button Size</span><span class="slider-val" id="btn-scale-val">100%</span></div>
-                  <input id="btn-scale" class="mr-slider" type="range" min="75" max="135" value="100" oninput="applyButtonStyle()">
-                </div>
-              </div>
-            </div>
-
-            <div class="card">
-              <h3 style="margin-top:0;">Media, Font &amp; Sound</h3>
-              <div class="field"><label>Background Image / Video</label><div class="row"><input id="bg-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()"><button type="button" class="file-pick" onclick="pickThemeAsset('bg')"><strong id="bg-file-label">Browse</strong><span>Media</span></button></div></div>
-              <div class="field"><label>Custom Font (.ttf / .otf)</label><div class="row"><input id="font-url" placeholder="https://... or local path" style="flex:1;" onchange="applyTheme()"><button type="button" class="file-pick" onclick="pickThemeAsset('font')"><strong id="font-file-label">Browse</strong><span>Font</span></button></div></div>
-              <div class="field"><label>UI Click Sound</label><div class="row"><input id="sound-url" placeholder="https://... or local audio" style="flex:1;"><button type="button" class="file-pick" onclick="pickThemeAsset('sound')"><strong id="sound-file-label">Browse</strong><span>Audio</span></button></div></div>
-              <div class="row"><button class="primary" onclick="saveTheme()">Save preset</button><button class="ghost" onclick="resetTheme()">Reset default</button></div>
-            </div>
-          </div>
-
-          <div class="settings-pane" id="spane-icons">
-            <div class="card">
-              <h3 style="margin-top:0;">Navigation &amp; Tab Icons</h3>
-              <table class="icon-table"><thead><tr><th>Tab</th><th>Icon</th><th>SVG Path / URL</th><th>Browse</th><th>Reset</th></tr></thead><tbody id="tab-icon-rows"></tbody></table>
-            </div>
-          </div>
-
-          <!-- READ-ONLY GITHUB NEWS FEED -->
-          <div class="settings-pane" id="spane-community">
-            <div class="settings-discord-footer" style="margin-bottom:14px;">
-              <div class="settings-discord-meta">
-                <div class="settings-discord-badge">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.7 13.7 0 0 0-.6 1.3 18.3 18.3 0 0 0-5.6 0A13.7 13.7 0 0 0 8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9-.2 13.6.2 18.2a20 20 0 0 0 6.1 3.1 14.8 14.8 0 0 0 1.3-2.1 12.9 12.9 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 .9.4.8.8 1.5 1.3 2.1a20 20 0 0 0 6.1-3.1c.5-5.3-.8-9.8-3.5-13.8ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Zm8 0c-1.2 0-2.2-1.1-2.2-2.5s1-2.5 2.2-2.5 2.2 1.1 2.2 2.5-1 2.5-2.2 2.5Z"/></svg>
-                </div>
-                <div>
-                  <div style="font-weight:700;">Glaxist Community Discord</div>
-                  <div style="font-size:12px;color:var(--muted);" id="settings-discord-url">discord.gg/v4hBkPauQ2</div>
-                </div>
-              </div>
-              <button type="button" class="discord-pill" onclick="openDiscord()">Join Discord</button>
-            </div>
-
-            <div class="card">
-              <div class="row" style="justify-content:space-between;margin-bottom:12px;">
-                <h3 style="margin:0;">Latest News &amp; Updates</h3>
-                <button type="button" class="ghost" onclick="loadCommunityNews()">Refresh</button>
-              </div>
-              <div id="gh-news-list" style="display:flex;flex-direction:column;gap:10px;"></div>
-            </div>
-          </div>
-        </section>
-      </main>
+        <div class="row">
+          <input id="fontInput" placeholder="Custom font (.ttf, .otf, .woff2)" />
+          <button id="pickFontBtn">Font</button>
+        </div>
+        <div class="row">
+          <input id="audioInput" placeholder="UI click sound (.mp3, .wav, .ogg)" />
+          <button id="pickAudioBtn">Audio</button>
+        </div>
+        <div class="row">
+          <input id="ramInput" type="number" value="4096" min="1024" max="32768" />
+          <button class="primary" id="saveThemeBtn">Save preset</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.0.1/bundles/skinview3d.bundle.min.js"></script>
   <script>
-    const NEWS_FEED_URL = 'https://raw.githubusercontent.com/nintendo-source/Glaxist-v2.0/main/news.json';
-    const SERVERS_FEED_URL = 'https://raw.githubusercontent.com/nintendo-source/Glaxist-v2.0/main/docs/servers.json';
-    const TABS = [
-      { id: 'instances', label: 'Instances', path: 'M4 6h7v7H4zm9 0h7v7h-7zM4 15h7v5H4zm9 0h7v5h-7z' },
-      { id: 'explore',   label: 'Explore',   path: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm10 16-4.35-4.35' },
-      { id: 'servers',   label: 'Servers',   path: 'M4 5h16v6H4zm0 8h16v6H4M8 8h.01M8 16h.01' },
-      { id: 'upload',    label: 'Uploads',   path: 'M12 16V4m0 0-4 4m4-4 4 4M4 20h16' },
-      { id: 'skin',      label: 'Skins',     path: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0' },
-      { id: 'settings',  label: 'Settings',  path: 'M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' }
-    ];
-    const BTN_SHAPES = [
-      { value: 'rounded',   label: 'Rounded' },
-      { value: 'pill',      label: 'Pill' },
-      { value: 'sharp',     label: 'Sharp Square' },
-      { value: 'chamfer',   label: 'Chamfer / Cut' },
-      { value: 'trapezoid', label: 'Trapezoid' },
-      { value: 'chevron',   label: 'Chevron' },
-      { value: 'triangle',  label: 'Triangle' },
-      { value: 'custom',    label: 'Custom Polygon' }
-    ];
+    let currentState = { instances: [], theme: {} };
+    let selectedInstanceId = null;
+    let pendingBgDataUrl = "";
+    let pendingBgPath = "";
 
-    const $ = id => document.getElementById(id);
-    const hasApi = () => !!(window.pywebview && window.pywebview.api);
-    let currentTab = 'instances', exploreCategory = 'modpack', activeInstance = null, manageBucket = 'mods';
-    let manageContents = { mods: [], resourcepacks: [], datapacks: [], shaderpacks: [], saves: [] };
-    let discordUrl = 'https://discord.gg/v4hBkPauQ2';
-    let customIcons = JSON.parse(localStorage.getItem('glaxist_icons') || '{}');
-    let serversCache = { sponsored: [], community: [] };
-    let serverPage = 1, hasMoreServers = false;
-    let skinDataUrl = '', skinViewer = null, bgDataUrl = '', toastTimer = null;
+    const acceptMap = {
+      image: "image/*,video/mp4,video/webm",
+      font: ".ttf,.otf,.woff2",
+      audio: ".mp3,.wav,.ogg,audio/*",
+      mc_asset: ".jar,.zip,.mrpack,.png",
+    };
 
-    const selectStore = new Map();
-    let activeSelectId = null;
-
-    function setSelectOptions(id, options, preferredValue) {
-      const el = $(id); if (!el) return;
-      const prev = preferredValue !== undefined ? preferredValue : el.dataset.value;
-      const list = (options && options.length) ? options : [{ value: '', label: 'No instances' }];
-      const match = list.find(o => String(o.value) === String(prev)) || list[0];
-      selectStore.set(id, { options: list, value: match.value });
-      el.dataset.value = match.value;
-      el.innerHTML = `<button type="button" class="g-select-btn"><span>${match.label}</span><span>▾</span></button>`;
-      el.querySelector('.g-select-btn').onclick = e => { e.stopPropagation(); toggleSelectMenu(id, el.querySelector('.g-select-btn')); };
-    }
-
-    function getSelectValue(id) { return $(id)?.dataset.value ?? ''; }
-
-    function toggleSelectMenu(id, btn) {
-      const menu = $('g-select-menu');
-      if (activeSelectId === id && menu.classList.contains('open')) { menu.classList.remove('open'); activeSelectId = null; return; }
-      const entry = selectStore.get(id); if (!entry) return;
-      activeSelectId = id;
-      menu.innerHTML = '';
-      for (const opt of entry.options) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'g-select-item' + (String(opt.value) === String(entry.value) ? ' active' : '');
-        b.textContent = opt.label;
-        b.onclick = () => {
-          setSelectOptions(id, entry.options, opt.value);
-          menu.classList.remove('open');
-          if (id === 'sel-kind') searchVersions();
-          if (id === 'sel-explore-loader') exploreSearch();
-          if (id === 'sel-skin-model') rebuild3dViewer();
-          if (id === 'sel-btn-shape') applyButtonStyle();
+    function pickBrowserFile(mode) {
+      return new Promise((resolve) => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = acceptMap[mode] || "*/*";
+        input.onchange = () => {
+          const file = input.files && input.files[0];
+          if (!file) return resolve(null);
+          const reader = new FileReader();
+          reader.onload = () => resolve({ name: file.name, path: file.name, data_url: reader.result });
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
         };
-        menu.appendChild(b);
-      }
-      const rect = btn.getBoundingClientRect();
-      menu.style.left = Math.min(rect.left, window.innerWidth - 190) + 'px';
-      menu.style.top = (rect.bottom + 6) + 'px';
-      menu.style.minWidth = Math.max(rect.width, 160) + 'px';
-      menu.classList.add('open');
-    }
-    document.addEventListener('click', () => { $('g-select-menu').classList.remove('open'); activeSelectId = null; });
-
-    function hexToRgb(hex) {
-      const clean = (hex || '#0e111d').replace('#', '');
-      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
-      const n = parseInt(full, 16);
-      return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
-    }
-
-    function notify(msg) {
-      const el = $('toast'); el.textContent = msg; el.classList.add('show');
-      if ($('status')) $('status').textContent = msg;
-      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
-    }
-
-    function toWebViewUrl(src) {
-      if (!src) return '';
-      if (/^(https?:|data:|blob:|file:\/\/)/i.test(src)) return src;
-      return 'file:///' + src.replace(/\\/g, '/').replace(/^\/+/, '');
-    }
-
-    function svgIcon(path) { return `<svg class="ico" viewBox="0 0 24 24"><path d="${path}"/></svg>`; }
-    function renderIconNode(tab) {
-      const custom = customIcons[tab.id];
-      if (custom) {
-        const trimmed = custom.trim();
-        if (trimmed.startsWith('<svg')) { const wrap = document.createElement('div'); wrap.innerHTML = trimmed; const svg = wrap.querySelector('svg'); if (svg) { svg.style.width = '18px'; svg.style.height = '18px'; return svg; } }
-        if (/^(https?:|data:|blob:|file:)/i.test(trimmed) || /[\\/]/.test(trimmed)) { const img = document.createElement('img'); img.src = toWebViewUrl(trimmed); img.style.width = '18px'; img.style.height = '18px'; img.style.objectFit = 'contain'; return img; }
-        const span = document.createElement('span'); span.innerHTML = svgIcon(trimmed); return span.firstChild;
-      }
-      const span = document.createElement('span'); span.innerHTML = svgIcon(tab.path); return span.firstChild;
-    }
-
-    function renderNav() {
-      const nav = $('nav'); nav.innerHTML = '';
-      for (const t of TABS) {
-        const btn = document.createElement('button');
-        btn.className = 'nav-btn' + (t.id === currentTab ? ' active' : ''); btn.dataset.tab = t.id;
-        const iconSpan = document.createElement('span'); iconSpan.className = 'nav-icon'; iconSpan.appendChild(renderIconNode(t));
-        const label = document.createElement('span'); label.textContent = t.label;
-        btn.append(iconSpan, label); btn.onclick = () => switchTab(t.id); nav.appendChild(btn);
-      }
-      renderTabIconRows();
-    }
-
-    function switchTab(id) {
-      currentTab = id;
-      const navId = id === 'manage' ? 'instances' : id;
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === navId));
-      document.querySelectorAll('.tab-panel').forEach(p => { p.classList.remove('active'); if (p.id === 'tab-' + id) { void p.offsetWidth; p.classList.add('active'); } });
-      const meta = TABS.find(t => t.id === id);
-      $('page-title').textContent = id === 'manage' ? (activeInstance ? `Manage · ${activeInstance.name}` : 'Manage Instance') : (meta ? meta.label : id);
-      if (id === 'explore' && !$('explore-results').children.length) exploreSearch();
-      if (id === 'servers' && !serversCache.community.length && !serversCache.sponsored.length) loadServers(false, 1);
-      if (id === 'settings') loadCommunityNews();
-    }
-
-    function switchSettingsPane(pane) {
-      document.querySelectorAll('#settings-subtabs .subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.spane === pane));
-      document.querySelectorAll('.settings-pane').forEach(p => { p.classList.remove('active'); if (p.id === 'spane-' + pane) { void p.offsetWidth; p.classList.add('active'); } });
-      if (pane === 'community') loadCommunityNews();
-    }
-
-    function openDiscord() { if (hasApi() && pywebview.api.open_discord) pywebview.api.open_discord(); else window.open(discordUrl, '_blank', 'noopener'); }
-
-    function pickFileNative(mode, onPicked) {
-      if (hasApi() && pywebview.api.pick_file) { pywebview.api.pick_file(mode).then(res => { if (res) onPicked(res); }); return; }
-      const inp = $('fallback-file');
-      inp.accept = mode === 'font' ? '.ttf,.otf,.woff2' : (mode === 'audio' ? 'audio/*' : (mode === 'mc_asset' ? '.jar,.zip,.mrpack' : 'image/*'));
-      inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => onPicked({ path: f.name, name: f.name, data_url: r.result }); r.readAsDataURL(f); };
-      inp.click();
-    }
-
-    function renderTabIconRows() {
-      const tbody = $('tab-icon-rows'); if (!tbody) return; tbody.innerHTML = '';
-      for (const t of TABS) {
-        const tr = document.createElement('tr');
-        const tdName = document.createElement('td'); tdName.textContent = t.label;
-        const tdPrev = document.createElement('td'); tdPrev.appendChild(renderIconNode(t));
-        const tdInput = document.createElement('td');
-        const inp = document.createElement('input'); inp.value = (customIcons[t.id] || '').startsWith('data:') ? '[local image]' : (customIcons[t.id] || '');
-        inp.placeholder = 'SVG path, <svg>, or URL'; inp.style.width = '100%';
-        inp.onchange = () => { customIcons[t.id] = inp.value.trim(); localStorage.setItem('glaxist_icons', JSON.stringify(customIcons)); renderNav(); };
-        tdInput.appendChild(inp);
-        const tdFile = document.createElement('td'); const btnPick = document.createElement('button'); btnPick.type = 'button'; btnPick.className = 'ghost'; btnPick.textContent = 'Browse';
-        btnPick.onclick = () => pickFileNative('image', res => { const val = res.data_url || res.path || ''; if (!val) return; customIcons[t.id] = val; localStorage.setItem('glaxist_icons', JSON.stringify(customIcons)); renderNav(); });
-        tdFile.appendChild(btnPick);
-        const tdReset = document.createElement('td'); const btn = document.createElement('button'); btn.className = 'ghost'; btn.textContent = 'Reset';
-        btn.onclick = () => { delete customIcons[t.id]; localStorage.setItem('glaxist_icons', JSON.stringify(customIcons)); renderNav(); };
-        tdReset.appendChild(btn); tr.append(tdName, tdPrev, tdInput, tdFile, tdReset); tbody.appendChild(tr);
-      }
-    }
-
-    function setAvatarView(dataUrl) {
-      const img = $('avatar-img'), fb = $('avatar-fallback'); const name = ($('user').value || 'Glaxist').trim() || 'Glaxist'; fb.textContent = name[0].toUpperCase();
-      if (dataUrl) { img.src = toWebViewUrl(dataUrl); img.style.display = 'block'; fb.style.display = 'none'; localStorage.setItem('glaxist_avatar', dataUrl); }
-      else { img.style.display = 'none'; fb.style.display = 'inline'; localStorage.removeItem('glaxist_avatar'); }
-    }
-    function pickAvatar() { pickFileNative('image', async res => { const val = res.data_url || res.path || ''; if (!val) return; setAvatarView(val); if (hasApi() && pywebview.api.set_avatar) { const saved = await pywebview.api.set_avatar(val); if (saved) setAvatarView(saved); } notify('Profile picture updated'); }); }
-    async function clearAvatar() { setAvatarView(''); if (hasApi() && pywebview.api.clear_avatar) await pywebview.api.clear_avatar(); notify('Avatar removed'); }
-
-    function syncSlider(el, valId, suffix) {
-      if (!el) return;
-      const min = Number(el.min || 0), max = Number(el.max || 100), val = Number(el.value || 0);
-      el.style.setProperty('--pct', ((val - min) / Math.max(1, max - min)) * 100 + '%');
-      if ($(valId)) $(valId).textContent = val + suffix;
-    }
-
-    function applyButtonStyle() {
-      const shape = getSelectValue('sel-btn-shape') || 'rounded';
-      const scalePct = Number($('btn-scale')?.value || 100);
-      const customPoly = ($('btn-custom-poly')?.value || '').trim();
-
-      syncSlider($('btn-scale'), 'btn-scale-val', '%');
-      document.documentElement.style.setProperty('--btn-scale', (scalePct / 100).toFixed(2));
-      document.body.dataset.btnShape = shape;
-
-      if (shape === 'custom' && customPoly) {
-        document.documentElement.style.setProperty('--btn-clip', `polygon(${customPoly})`);
-      } else {
-        document.documentElement.style.removeProperty('--btn-clip');
-      }
-
-      try {
-        const prev = JSON.parse(localStorage.getItem('glaxist_theme') || '{}');
-        localStorage.setItem('glaxist_theme', JSON.stringify({ ...prev, btnShape: shape, btnScale: scalePct, btnCustomPoly: customPoly }));
-      } catch (_) {}
-    }
-
-    function applyTheme() {
-      const root = document.documentElement.style;
-      const surfAlphaEl = $('theme-surface-alpha'), inpAlphaEl = $('theme-input-alpha'), radiusEl = $('theme-radius'), blurEl = $('theme-blur');
-      syncSlider(surfAlphaEl, 'surface-alpha-val', '%'); syncSlider(inpAlphaEl, 'input-alpha-val', '%');
-      syncSlider(radiusEl, 'radius-val', 'px'); syncSlider(blurEl, 'blur-val', 'px');
-      root.setProperty('--accent', $('theme-accent').value); root.setProperty('--bg-glow', $('theme-glow').value);
-      root.setProperty('--surface-rgb', hexToRgb($('theme-surface').value)); root.setProperty('--input-rgb', hexToRgb($('theme-input').value));
-      root.setProperty('--surface-alpha', (Number(surfAlphaEl.value) / 100).toFixed(2)); root.setProperty('--input-alpha', (Number(inpAlphaEl.value) / 100).toFixed(2));
-      root.setProperty('--radius', radiusEl.value + 'px'); root.setProperty('--glass-blur', blurEl.value + 'px');
-      const rawBg = $('bg-url').value.trim(), effectiveBg = bgDataUrl || toWebViewUrl(rawBg);
-      const vid = $('bg-media'), layer = $('bg-layer');
-      if (effectiveBg && /\.(mp4|webm|ogg)(\?|$)/i.test(rawBg || effectiveBg)) { vid.src = effectiveBg; vid.style.display = 'block'; layer.style.backgroundImage = 'none'; }
-      else if (effectiveBg) { vid.style.display = 'none'; layer.style.backgroundImage = `url("${effectiveBg.replace(/"/g, '%22')}")`; }
-      else { vid.style.display = 'none'; layer.style.backgroundImage = ''; }
-    }
-
-    function pickThemeAsset(kind) {
-      const mode = kind === 'font' ? 'font' : (kind === 'sound' ? 'audio' : 'image');
-      pickFileNative(mode, res => {
-        const p = res.path || '';
-        if (kind === 'bg') { bgDataUrl = res.data_url || ''; $('bg-url').value = p || res.data_url || ''; $('bg-file-label').textContent = p ? p.split(/[\\/]/).pop() : 'Media'; }
-        if (kind === 'font') { $('font-url').value = p || res.data_url || ''; $('font-file-label').textContent = p ? p.split(/[\\/]/).pop() : 'Font'; }
-        if (kind === 'sound') { $('sound-url').value = p || res.data_url || ''; $('sound-file-label').textContent = p ? p.split(/[\\/]/).pop() : 'Audio'; }
-        applyTheme();
+        input.click();
       });
     }
 
-    function saveTheme() {
-      const prev = (() => { try { return JSON.parse(localStorage.getItem('glaxist_theme') || '{}'); } catch (_) { return {}; } })();
-      const preset = {
-        ...prev,
-        accent: $('theme-accent').value, glow: $('theme-glow').value, surface: $('theme-surface').value, input: $('theme-input').value,
-        surfaceAlpha: $('theme-surface-alpha').value, inputAlpha: $('theme-input-alpha').value, radius: $('theme-radius').value, blur: $('theme-blur').value,
-        bgUrl: $('bg-url').value, bgDataUrl, fontUrl: $('font-url').value, soundUrl: $('sound-url').value,
-        btnShape: getSelectValue('sel-btn-shape') || 'rounded',
-        btnScale: Number($('btn-scale')?.value || 100),
-        btnCustomPoly: ($('btn-custom-poly')?.value || '').trim()
-      };
-      try { localStorage.setItem('glaxist_theme', JSON.stringify(preset)); } catch (_) {}
-      if (hasApi() && pywebview.api.save_theme) pywebview.api.save_theme(preset);
-      notify('Theme saved');
-    }
-
-    function resetTheme() {
-      localStorage.removeItem('glaxist_theme'); bgDataUrl = '';
-      $('theme-accent').value = '#1bd96a'; $('theme-glow').value = '#2a1b55'; $('theme-surface').value = '#0e111d'; $('theme-input').value = '#121624';
-      $('theme-surface-alpha').value = '42'; $('theme-input-alpha').value = '56'; $('theme-radius').value = '14'; $('theme-blur').value = '14';
-      $('bg-url').value = ''; $('font-url').value = ''; $('sound-url').value = '';
-      setSelectOptions('sel-btn-shape', BTN_SHAPES, 'rounded');
-      if ($('btn-scale')) $('btn-scale').value = '100';
-      if ($('btn-custom-poly')) $('btn-custom-poly').value = '';
-      applyTheme(); applyButtonStyle(); notify('Theme reset');
-    }
-
-    function loadSavedTheme() {
+    async function pickFileNative(mode = "image") {
       try {
-        const p = JSON.parse(localStorage.getItem('glaxist_theme') || '{}');
-        if (p.accent) $('theme-accent').value = p.accent; if (p.glow) $('theme-glow').value = p.glow;
-        if (p.surface) $('theme-surface').value = p.surface; if (p.input) $('theme-input').value = p.input;
-        if (p.surfaceAlpha != null) $('theme-surface-alpha').value = p.surfaceAlpha; if (p.inputAlpha != null) $('theme-input-alpha').value = p.inputAlpha;
-        if (p.radius) $('theme-radius').value = p.radius; if (p.blur) $('theme-blur').value = p.blur;
-        if (p.bgUrl) $('bg-url').value = p.bgUrl; if (p.bgDataUrl) bgDataUrl = p.bgDataUrl;
-        if (p.fontUrl) $('font-url').value = p.fontUrl; if (p.soundUrl) $('sound-url').value = p.soundUrl;
-        if (p.btnShape) setSelectOptions('sel-btn-shape', BTN_SHAPES, p.btnShape);
-        if (p.btnScale != null && $('btn-scale')) $('btn-scale').value = p.btnScale;
-        if (p.btnCustomPoly != null && $('btn-custom-poly')) $('btn-custom-poly').value = p.btnCustomPoly;
-      } catch (_) {}
-      applyTheme(); applyButtonStyle();
-    }
-
-    async function loadCommunityNews() {
-      const box = $('gh-news-list'); if (!box) return;
-      box.innerHTML = '<div style="color:var(--muted);font-size:12px;">Loading latest news...</div>';
-      try {
-        const res = await fetch(NEWS_FEED_URL + '?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const items = await res.json();
-        box.innerHTML = '';
-        if (!Array.isArray(items) || !items.length) { box.innerHTML = '<div style="color:var(--muted);font-size:12px;">No announcements posted yet.</div>'; return; }
-        for (const n of items) {
-          const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
-          card.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;"><strong>${n.title || 'Update'}</strong><span style="font-size:11px;color:var(--muted);">${n.date || ''}</span></div><div style="font-size:13px;color:var(--muted);margin-top:6px;">${n.body || ''}</div>`;
-          box.appendChild(card);
+        const api = window.pywebview && window.pywebview.api;
+        if (api && typeof api.pick_file === "function") {
+          const res = await api.pick_file(mode);
+          if (res && (res.path || res.data_url)) return res;
         }
-      } catch (e) {
-        box.innerHTML = `<div style="color:#fca5a5;font-size:12px;">Could not load news (${e.message}). Add <code>news.json</code> to your Glaxist-v2.0 repo root.</div>`;
+      } catch (err) {
+        console.warn("Native pick_file failed, using browser picker:", err);
+      }
+      return pickBrowserFile(mode);
+    }
+
+    function applyBackground(src) {
+      const bgLayer = document.getElementById("bgLayer");
+      const bgVideo = document.getElementById("bgVideo");
+      if (!src) {
+        bgVideo.style.display = "none";
+        bgLayer.style.backgroundImage = "";
+        return;
+      }
+      const isVideo = src.startsWith("data:video/") || /\.(mp4|webm)(\?|$)/i.test(src);
+      if (isVideo) {
+        bgLayer.style.backgroundImage = "";
+        bgVideo.src = src;
+        bgVideo.style.display = "block";
+      } else {
+        bgVideo.style.display = "none";
+        bgLayer.style.backgroundImage = `url("${src}")`;
       }
     }
 
-    async function updateOfflineUuidPreview() { const name = ($('user').value || 'Glaxist').trim() || 'Glaxist'; if (hasApi() && pywebview.api.offline_uuid) $('uuid-preview').textContent = 'UUID: ' + await pywebview.api.offline_uuid(name); }
-    async function searchVersions() {
-      if (!hasApi() || !pywebview.api.versions) return;
-      const list = await pywebview.api.versions($('q').value, getSelectValue('sel-kind'));
-      setSelectOptions('sel-ver', list.map(v => ({ value: v, label: v })));
+    function renderState(st) {
+      currentState = st || { instances: [], theme: {} };
+      document.getElementById("statusText").textContent = currentState.status || "Ready";
+      document.getElementById("usernameInput").value = currentState.user || "Glaxist";
+      document.getElementById("ramInput").value = (currentState.settings && currentState.settings.ram_mb) || 4096;
+      if (currentState.avatar_url) {
+        document.getElementById("avatarPreview").src = currentState.avatar_url;
+      }
+      const theme = currentState.theme || {};
+      if (theme.bg_path) document.getElementById("bgInput").value = theme.bg_path;
+      if (theme.font_path) document.getElementById("fontInput").value = theme.font_path;
+      if (theme.audio_path) document.getElementById("audioInput").value = theme.audio_path;
+      applyBackground(theme.bg_url || theme.bg_path || "");
+
+      const list = document.getElementById("instList");
+      list.innerHTML = "";
+      (currentState.instances || []).forEach((inst) => {
+        if (!selectedInstanceId) selectedInstanceId = inst.id;
+        const btn = document.createElement("button");
+        btn.textContent = `${inst.name} (${inst.version} · ${inst.loader})`;
+        btn.style.display = "block";
+        btn.style.width = "100%";
+        btn.style.marginBottom = "6px";
+        if (inst.id === selectedInstanceId) btn.classList.add("primary");
+        btn.onclick = () => {
+          selectedInstanceId = inst.id;
+          renderState(currentState);
+        };
+        list.appendChild(btn);
+      });
+
+      const active = (currentState.instances || []).find((i) => i.id === selectedInstanceId);
+      if (active && active.logo_url) {
+        document.getElementById("logoPreview").src = active.logo_url;
+      }
     }
-    async function createInstance() { if (!hasApi() || !pywebview.api.create) return; notify('Creating instance...'); await pywebview.api.create($('name').value, getSelectValue('sel-ver'), getSelectValue('sel-loader')); await refreshState(); notify('Instance created'); }
 
     async function refreshState() {
-      if (!hasApi() || !pywebview.api.state) return;
-      const s = await pywebview.api.state();
-      if (s.discord_url) discordUrl = s.discord_url;
-      if ($('settings-discord-url')) $('settings-discord-url').textContent = discordUrl.replace(/^https?:\/\//, '');
-      if (s.user && !$('user').dataset.dirty) $('user').value = s.user;
-      if (s.status) $('status').textContent = s.status;
-      if (s.settings && s.settings.ram_mb) $('ram-mb').value = s.settings.ram_mb;
-      setAvatarView(s.avatar || localStorage.getItem('glaxist_avatar') || ''); await updateOfflineUuidPreview();
-      const instances = s.instances || [];
-      const instOpts = instances.map(i => ({ value: i.id, label: `${i.name} (${i.version} ${i.loader})` }));
-      for (const id of ['sel-explore-target', 'sel-server-target', 'sel-upload-target', 'sel-skin-target']) setSelectOptions(id, instOpts);
-      const grid = $('instances-grid'); grid.innerHTML = '';
-      for (const inst of instances) {
-        const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
-        const logoHtml = inst.logo ? `<img class="inst-logo" src="${toWebViewUrl(inst.logo)}" alt="">` : `<div class="inst-logo" style="display:flex;align-items:center;justify-content:center;font-weight:700;">${(inst.name || 'M')[0].toUpperCase()}</div>`;
-        card.innerHTML = `<div class="row" style="gap:10px;margin-bottom:12px;">${logoHtml}<div style="min-width:0;flex:1;"><div style="font-weight:700;">${inst.name}</div><div style="font-size:12px;color:var(--muted);">${inst.version} · ${inst.loader} · ${inst.ram || 4096}MB</div></div></div><div class="row"></div>`;
-        const row = card.querySelector('.row:last-child');
-        const playBtn = document.createElement('button'); playBtn.className = 'primary'; playBtn.textContent = 'Play'; playBtn.onclick = () => pywebview.api.play(inst.id, $('user').value || 'Glaxist');
-        const mgrBtn = document.createElement('button'); mgrBtn.textContent = 'Manage'; mgrBtn.onclick = () => openManagePage(inst);
-        const logoBtn = document.createElement('button'); logoBtn.className = 'ghost'; logoBtn.textContent = 'Logo'; logoBtn.onclick = () => pickFileNative('image', async res => { const val = res.data_url || res.path || ''; if (!val) return; await pywebview.api.set_instance_logo(inst.id, val); await refreshState(); notify('Instance logo updated'); });
-        const folderBtn = document.createElement('button'); folderBtn.className = 'ghost'; folderBtn.textContent = 'Folder'; folderBtn.onclick = () => pywebview.api.open_folder(inst.id);
-        row.append(playBtn, mgrBtn, logoBtn, folderBtn); grid.appendChild(card);
+      const api = window.pywebview && window.pywebview.api;
+      if (api && typeof api.state === "function") {
+        renderState(await api.state());
       }
     }
 
-    function switchManageSub(sub) {
-      document.querySelectorAll('#tab-manage .subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
-      $('mgr-pane-content').style.display = sub === 'content' ? 'block' : 'none';
-      $('mgr-pane-logs').style.display = sub === 'logs' ? 'block' : 'none';
-      $('mgr-pane-options').style.display = sub === 'options' ? 'block' : 'none';
-      if (sub === 'logs') reloadInstanceLog();
-    }
-    function pickManageBucket(bucket) { manageBucket = bucket; document.querySelectorAll('#mgr-pills button').forEach(b => b.classList.toggle('primary', b.dataset.bucket === bucket)); renderManageTable(); }
-
-    async function openManagePage(inst) {
-      activeInstance = inst;
-      $('mgr-title').textContent = inst.name; $('mgr-meta').textContent = `${inst.loader || 'vanilla'} · ${inst.version} · ${inst.ram || 4096}MB`; $('mgr-path').textContent = inst.dir || inst.id;
-      $('mgr-ram').value = inst.ram || 4096; setSelectOptions('sel-mgr-loader', [{value:'vanilla',label:'vanilla'},{value:'fabric',label:'fabric'},{value:'quilt',label:'quilt'},{value:'forge',label:'forge'},{value:'neoforge',label:'neoforge'}], inst.loader || 'vanilla');
-      const logo = $('mgr-logo'); if (inst.logo) { logo.src = toWebViewUrl(inst.logo); logo.style.display = 'block'; } else { logo.style.display = 'none'; }
-      $('mgr-play-btn').onclick = () => pywebview.api.play(inst.id, $('user').value || 'Glaxist');
-      $('mgr-folder-btn').onclick = () => pywebview.api.open_folder(inst.id);
-      $('mgr-logo-btn').onclick = () => pickFileNative('image', async res => { const val = res.data_url || res.path || ''; if (!val) return; await pywebview.api.set_instance_logo(inst.id, val); await refreshState(); openManagePage({ ...inst, logo: val }); });
-      switchTab('manage'); switchManageSub('content'); await reloadManageContents();
-    }
-
-    async function reloadManageContents() { if (!activeInstance || !hasApi() || !pywebview.api.instance_contents) return; manageContents = await pywebview.api.instance_contents(activeInstance.id) || {}; renderManageTable(); }
-
-    function renderManageTable() {
-      const tbody = $('mgr-table-body'); tbody.innerHTML = '';
-      const q = ($('mgr-search').value || '').toLowerCase();
-      const list = (manageContents[manageBucket] || []).filter(it => !q || (it.label || it.name || '').toLowerCase().includes(q));
-      if (!list.length) { tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">No items in ${manageBucket}.</td></tr>`; return; }
-      for (const it of list) {
-        const tr = document.createElement('tr'); const canToggle = manageBucket !== 'saves';
-        const tdName = document.createElement('td'); tdName.innerHTML = `<strong>${it.label || it.name}</strong><div style="font-size:11px;color:var(--muted);">${it.name}</div>`;
-        const tdType = document.createElement('td'); tdType.innerHTML = `<span class="badge">${manageBucket}</span>`;
-        const tdToggle = document.createElement('td');
-        if (canToggle) {
-          const lbl = document.createElement('label'); lbl.className = 'switch'; const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = !!it.enabled;
-          chk.onchange = async () => { await pywebview.api.toggle_item(activeInstance.id, manageBucket, it.name); await reloadManageContents(); notify(`${it.label || it.name} ${chk.checked ? 'enabled' : 'disabled'}`); };
-          const sl = document.createElement('span'); sl.className = 'switch-slider'; lbl.append(chk, sl); tdToggle.appendChild(lbl);
-        } else { tdToggle.textContent = 'World'; }
-        const tdAct = document.createElement('td'); const delBtn = document.createElement('button'); delBtn.className = 'danger'; delBtn.textContent = 'Remove';
-        delBtn.onclick = async () => { if (pywebview.api.delete_item) await pywebview.api.delete_item(activeInstance.id, manageBucket, it.name); await reloadManageContents(); notify('Removed'); };
-        tdAct.appendChild(delBtn); tr.append(tdName, tdType, tdToggle, tdAct); tbody.appendChild(tr);
-      }
-    }
-
-    function addLocalContentToInstance() { if (!activeInstance) return; pickFileNative('mc_asset', async res => { if (!res.path || !hasApi() || !pywebview.api.upload_file) return; await pywebview.api.upload_file(activeInstance.id, manageBucket, res.path); await reloadManageContents(); notify(`Installed ${res.path.split(/[\\/]/).pop()}`); }); }
-    function openExploreForInstance() { if (activeInstance) setSelectOptions('sel-explore-target', selectStore.get('sel-explore-target')?.options || [], activeInstance.id); switchTab('explore'); }
-    async function reloadInstanceLog() { if (activeInstance && hasApi() && pywebview.api.log) $('out').textContent = await pywebview.api.log(activeInstance.id); }
-    async function saveInstanceManager() { if (!activeInstance || !hasApi()) return; await pywebview.api.update_instance_settings(activeInstance.id, Number($('mgr-ram').value || 4096), getSelectValue('sel-mgr-loader')); await refreshState(); notify('Instance settings saved'); }
-
-    function pickCategory(cat) { exploreCategory = cat; document.querySelectorAll('#explore-pills button').forEach(b => b.classList.toggle('primary', b.dataset.cat === cat)); exploreSearch(); }
-    function fmtDownloads(n) { return !n ? '0' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
-
-    async function exploreSearch() {
-      const box = $('explore-results'); box.innerHTML = '<div class="card" style="margin:0;">Loading Modrinth projects...</div>';
-      try {
-        const res = hasApi() && pywebview.api.explore_search
-          ? await pywebview.api.explore_search('modrinth', exploreCategory, $('explore-q').value, getSelectValue('sel-explore-sort'), $('explore-ver').value.trim(), getSelectValue('sel-explore-loader'))
-          : [];
-        box.innerHTML = '';
-        if (!res || !res.length) { box.innerHTML = '<div class="card" style="margin:0;">No projects found.</div>'; return; }
-        for (const item of res) {
-          const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
-          const chips = (item.loaders || []).map(c => `<span class="badge">${c}</span>`).join(' ');
-          card.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-start;gap:14px;"><div class="row" style="align-items:flex-start;gap:12px;flex:1;min-width:0;">${item.icon ? `<img src="${item.icon}" alt="" style="width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;">` : ''}<div style="min-width:0;"><div style="font-weight:700;font-size:15px;">${item.title} <span style="font-weight:400;font-size:12px;color:var(--muted);">by ${item.author || 'Modrinth'}</span></div><div style="font-size:13px;color:var(--muted);margin:4px 0 8px;">${item.summary || ''}</div><div class="row" style="gap:6px;">${chips}<span style="font-size:12px;color:var(--muted);">${fmtDownloads(item.downloads)} downloads</span></div></div></div>${item.id ? '<button class="primary">+ Install</button>' : ''}</div>`;
-          const btn = card.querySelector('button.primary');
-          if (btn) btn.onclick = async () => {
-            btn.disabled = true; btn.textContent = 'Installing...';
-            try { const targetId = getSelectValue('sel-explore-target'); await pywebview.api.explore_install(item.id, targetId); btn.textContent = 'Installed'; notify(`Installed ${item.title}`); if (activeInstance && activeInstance.id === targetId) await reloadManageContents(); }
-            catch (err) { btn.disabled = false; btn.textContent = 'Retry'; notify('Install failed: ' + (err.message || err)); }
-          };
-          box.appendChild(card);
-        }
-      } catch (e) { box.innerHTML = `<div class="card" style="margin:0;">Search error: ${e.message || e}</div>`; }
-    }
-
-    async function loadServers(forceRefresh = false, page = 1) {
-      if (page === 1) {
-        $('servers-community').innerHTML = '<div class="card" style="margin:0;">Loading servers...</div>';
-        serversCache = { sponsored: [], community: [] };
-        serverPage = 1;
-        hasMoreServers = false;
-      }
-      try {
-        let data = null;
-        if (hasApi() && pywebview.api.servers) {
-          data = await pywebview.api.servers(forceRefresh);
-        }
-        const hasAny = data && ((data.community && data.community.length) || (data.servers && data.servers.length) || (data.sponsored && data.sponsored.length));
-        if (!hasAny) {
-          const r = await fetch(SERVERS_FEED_URL + '?t=' + Date.now(), { cache: 'no-store' });
-          if (r.ok) data = await r.json();
-        }
-        if (data) {
-          serversCache.sponsored = data.sponsored || [];
-          serversCache.community = data.community || data.servers || [];
-          hasMoreServers = !!data.has_more;
-          serverPage = page;
-        }
-      } catch (e) {
-        console.error('Server load failed:', e);
-      }
-      renderServers();
-    }
-
-    async function loadMoreServers() {
-      const btn = $('btn-load-more-servers'); btn.disabled = true; btn.textContent = 'Loading...';
-      await loadServers(false, serverPage + 1);
-    }
-
-    async function pingCustomServer() {
-      const raw = ($('server-q').value || '').trim();
-      if (!raw) { notify('Enter a server IP or host first'); return; }
-      try {
-        const res = await fetch(`https://api.mcsrvstat.us/3/${encodeURIComponent(raw)}`);
-        const d = await res.json();
-        const entry = {
-          name: d.hostname || raw, ip: raw, version: d.version || 'Unknown',
-          players: d.players ? `${d.players.online}/${d.players.max}` : 'Offline',
-          mode: d.online ? 'Online' : 'Offline', icon: `https://api.mcsrvstat.us/icon/${encodeURIComponent(raw)}`
-        };
-        serversCache.community = serversCache.community.filter(s => (s.ip || '').toLowerCase() !== raw.toLowerCase());
-        serversCache.community.unshift(entry);
-        renderServers();
-        notify(d.online ? `Checked ${raw} (${entry.players})` : `${raw} looks offline`);
-      } catch (_) { notify('Could not reach status API'); }
-    }
-
-    function renderServers() {
-      const q = ($('server-q').value || '').toLowerCase();
-      const filterFn = s => !q || JSON.stringify(s).toLowerCase().includes(q);
-      const draw = (targetId, list, sponsored, emptyMsg) => {
-        const box = $(targetId); box.innerHTML = ''; const items = (list || []).filter(filterFn);
-        if (!items.length) { box.innerHTML = `<div class="card" style="margin:0;color:var(--muted);">${emptyMsg}</div>`; return; }
-        for (const s of items) {
-          const card = document.createElement('div'); card.className = 'card'; card.style.margin = '0';
-          const host = (s.ip || '').split(':')[0]; const fallbackIcon = host ? `https://api.mcsrvstat.us/icon/${encodeURIComponent(host)}` : '';
-          const meta = [s.ip, s.version, s.players ? `${s.players} online` : '', s.mode || 'Cracked'].filter(Boolean).join(' · ');
-          card.innerHTML = `<div class="row" style="gap:10px;margin-bottom:10px;"><img class="srv-logo" src="${s.icon || fallbackIcon}" alt="" onerror="if(this.dataset.fb){this.style.display='none'}else{this.dataset.fb='1';this.src='${fallbackIcon}'}"><div style="min-width:0;flex:1;"><div class="row" style="justify-content:space-between;"><strong>${s.name}</strong>${sponsored ? '<span class="badge">Sponsored</span>' : ''}</div><div style="font-size:12px;color:var(--muted);">${meta}</div></div></div><div class="row"></div>`;
-          const row = card.querySelector('.row:last-child');
-          const copyBtn = document.createElement('button'); copyBtn.className = 'ghost'; copyBtn.textContent = 'Copy IP'; copyBtn.onclick = () => { navigator.clipboard?.writeText(s.ip); notify('IP copied'); };
-          const addBtn = document.createElement('button'); addBtn.className = 'primary'; addBtn.textContent = 'Add to instance'; addBtn.onclick = async () => { if (hasApi() && pywebview.api.add_server) { await pywebview.api.add_server(getSelectValue('sel-server-target'), s.name, s.ip); notify(`Added ${s.name}`); } };
-          row.append(copyBtn, addBtn); box.appendChild(card);
-        }
+    document.querySelectorAll(".tabs button").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("primary"));
+        btn.classList.add("primary");
+        document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+        document.getElementById("page-" + btn.dataset.tab).classList.add("active");
       };
-      draw('servers-sponsored', serversCache.sponsored, true, 'No sponsored servers configured.');
-      draw('servers-community', serversCache.community, false, 'No servers returned yet. Try Check IP or Refresh live list.');
-      if ($('server-count')) $('server-count').textContent = `${serversCache.community.length} loaded`;
-      if ($('btn-load-more-servers')) { $('btn-load-more-servers').disabled = !hasMoreServers; $('btn-load-more-servers').textContent = hasMoreServers ? 'Load more servers' : 'No more pages'; }
-    }
-
-    function pickUploadFile() { pickFileNative('mc_asset', async res => { if (!res.path) return; const name = res.path.split(/[\\/]/).pop(); $('upload-file-label').textContent = name; if (hasApi() && pywebview.api.upload_file) { await pywebview.api.upload_file(getSelectValue('sel-upload-target'), getSelectValue('sel-upload-type'), res.path); notify(`Imported ${name}`); } }); }
-    async function handleUploadFiles(files) { if (!files || !files.length) return; for (const f of files) { if (hasApi() && pywebview.api.upload_file && f.path) await pywebview.api.upload_file(getSelectValue('sel-upload-target'), getSelectValue('sel-upload-type'), f.path); } $('upload-file-label').textContent = files[0].name; notify(`Imported ${files.length} file(s)`); }
-
-    function pickSkinFile() { pickFileNative('image', res => { const val = res.data_url || res.path || ''; if (!val) return; skinDataUrl = toWebViewUrl(val); const name = (res.path || res.name || 'skin.png').split(/[\\/]/).pop(); $('skin-file-label').textContent = name; $('skin-info').textContent = name; rebuild3dViewer(); }); }
-    function rebuild3dViewer() {
-      if (!skinDataUrl) return; const model = getSelectValue('sel-skin-model') === 'slim' ? 'slim' : 'default';
-      if (window.skinview3d) { $('skin-img').style.display = 'none'; $('skin-canvas').style.display = 'block'; if (!skinViewer) skinViewer = new skinview3d.SkinViewer({ canvas: $('skin-canvas'), width: 240, height: 280, skin: skinDataUrl, model }); else skinViewer.loadSkin(skinDataUrl, { model }); }
-      else { $('skin-canvas').style.display = 'none'; $('skin-img').style.display = 'block'; $('skin-img').src = skinDataUrl; }
-    }
-    async function injectSkin() { if (!skinDataUrl) return; if (hasApi() && pywebview.api.inject_skin) await pywebview.api.inject_skin(getSelectValue('sel-skin-target'), skinDataUrl, getSelectValue('sel-skin-model')); notify('Skin injected'); }
-    async function saveGeneral() { const cfg = { ram_mb: Number($('ram-mb').value || 4096) }; if (hasApi() && pywebview.api.save_settings) await pywebview.api.save_settings(cfg); notify('Settings saved'); }
-    async function checkUpdate() { if (hasApi() && pywebview.api.check_update) notify(await pywebview.api.check_update()); }
-
-    const dz = $('dropzone');
-    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
-    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
-    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleUploadFiles(e.dataTransfer.files); });
-
-    setSelectOptions('sel-kind', [{value:'release',label:'release'},{value:'snapshot',label:'snapshot'},{value:'old_beta',label:'old_beta'},{value:'old_alpha',label:'old_alpha'}], 'release');
-    setSelectOptions('sel-loader', [{value:'vanilla',label:'vanilla'},{value:'fabric',label:'fabric'},{value:'quilt',label:'quilt'},{value:'forge',label:'forge'},{value:'neoforge',label:'neoforge'}], 'vanilla');
-    setSelectOptions('sel-explore-sort', [{value:'relevance',label:'Relevance'},{value:'downloads',label:'Downloads'},{value:'newest',label:'Newest'},{value:'updated',label:'Recently updated'}], 'relevance');
-    setSelectOptions('sel-explore-loader', [{value:'',label:'Any'},{value:'fabric',label:'Fabric'},{value:'neoforge',label:'NeoForge'},{value:'forge',label:'Forge'},{value:'quilt',label:'Quilt'}], '');
-    setSelectOptions('sel-upload-type', [{value:'mods',label:'Mods (.jar)'},{value:'saves',label:'Maps (.zip)'},{value:'resourcepacks',label:'Resource Packs'},{value:'shaderpacks',label:'Shaders'},{value:'datapacks',label:'Data Packs'},{value:'modpacks',label:'Modpacks'}], 'mods');
-    setSelectOptions('sel-skin-model', [{value:'classic',label:'Classic'},{value:'slim',label:'Slim'}], 'classic');
-    setSelectOptions('sel-btn-shape', BTN_SHAPES, 'rounded');
-
-    $('ico-update').innerHTML = svgIcon('M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6');
-    $('user').addEventListener('input', () => { $('user').dataset.dirty = '1'; setAvatarView(localStorage.getItem('glaxist_avatar') || ''); updateOfflineUuidPreview(); });
-
-    renderNav(); loadSavedTheme(); setAvatarView(localStorage.getItem('glaxist_avatar') || ''); loadCommunityNews();
-
-    addEventListener('pywebviewready', async () => {
-      await refreshState(); await searchVersions(); exploreSearch(); loadServers(false, 1); loadCommunityNews();
-      setInterval(async () => { if (hasApi() && pywebview.api.state) { const s = await pywebview.api.state(); if (s.status) $('status').textContent = s.status; } }, 1500);
     });
+
+    document.getElementById("pickBgBtn").onclick = async () => {
+      const picked = await pickFileNative("image");
+      if (!picked) return;
+      pendingBgPath = picked.path || picked.name || "";
+      pendingBgDataUrl = picked.data_url || "";
+      document.getElementById("bgInput").value = pendingBgPath;
+      applyBackground(pendingBgDataUrl || pendingBgPath);
+    };
+
+    document.getElementById("pickFontBtn").onclick = async () => {
+      const picked = await pickFileNative("font");
+      if (picked) document.getElementById("fontInput").value = picked.path || picked.name || "";
+    };
+
+    document.getElementById("pickAudioBtn").onclick = async () => {
+      const picked = await pickFileNative("audio");
+      if (picked) document.getElementById("audioInput").value = picked.path || picked.name || "";
+    };
+
+    document.getElementById("saveThemeBtn").onclick = async () => {
+      const api = window.pywebview && window.pywebview.api;
+      const ram_mb = Number(document.getElementById("ramInput").value || 4096);
+      const preset = {
+        bg_path: pendingBgPath || document.getElementById("bgInput").value.trim(),
+        bg_data_url: pendingBgDataUrl || "",
+        font_path: document.getElementById("fontInput").value.trim(),
+        audio_path: document.getElementById("audioInput").value.trim(),
+      };
+      if (api) {
+        await api.save_settings({ ram_mb });
+        await api.save_theme(preset);
+        pendingBgDataUrl = "";
+        await refreshState();
+      }
+    };
+
+    document.getElementById("pickAvatarBtn").onclick = async () => {
+      const picked = await pickFileNative("image");
+      if (!picked) return;
+      const src = picked.data_url || picked.path;
+      const api = window.pywebview && window.pywebview.api;
+      if (api && src) {
+        const res = await api.set_avatar(src);
+        document.getElementById("avatarPreview").src = (res && res.url) || src;
+      }
+    };
+
+    document.getElementById("clearAvatarBtn").onclick = async () => {
+      const api = window.pywebview && window.pywebview.api;
+      if (api) {
+        await api.clear_avatar();
+        document.getElementById("avatarPreview").removeAttribute("src");
+      }
+    };
+
+    document.getElementById("pickSkinBtn").onclick = async () => {
+      const picked = await pickFileNative("image");
+      if (!picked || !selectedInstanceId) return;
+      const src = picked.data_url || picked.path;
+      const model = document.getElementById("skinModel").value;
+      const api = window.pywebview && window.pywebview.api;
+      if (api && src) {
+        const res = await api.inject_skin(selectedInstanceId, src, model);
+        document.getElementById("skinPreview").src = (res && res.url) || src;
+      }
+    };
+
+    document.getElementById("pickLogoBtn").onclick = async () => {
+      const picked = await pickFileNative("image");
+      if (!picked || !selectedInstanceId) return;
+      const src = picked.data_url || picked.path;
+      const api = window.pywebview && window.pywebview.api;
+      if (api && src) {
+        const res = await api.set_instance_logo(selectedInstanceId, src);
+        document.getElementById("logoPreview").src = (res && res.url) || src;
+        await refreshState();
+      }
+    };
+
+    document.getElementById("createInstBtn").onclick = async () => {
+      const api = window.pywebview && window.pywebview.api;
+      if (!api) return;
+      const created = await api.create(
+        document.getElementById("instName").value.trim(),
+        document.getElementById("instVersion").value.trim() || "1.21.11",
+        document.getElementById("instLoader").value
+      );
+      selectedInstanceId = created.id;
+      await refreshState();
+    };
+
+    document.getElementById("playBtn").onclick = async () => {
+      const api = window.pywebview && window.pywebview.api;
+      if (!api || !selectedInstanceId) return;
+      await api.play(selectedInstanceId, document.getElementById("usernameInput").value.trim() || "Glaxist");
+      setTimeout(refreshState, 600);
+    };
+
+    window.addEventListener("pywebviewready", refreshState);
+    setTimeout(refreshState, 400);
   </script>
 </body>
 </html>
