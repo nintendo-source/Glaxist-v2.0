@@ -161,11 +161,11 @@ class LauncherApi:
         ICONS_DIR.mkdir(parents=True, exist_ok=True)
         RUNTIMES_DIR.mkdir(parents=True, exist_ok=True)
         WEBVIEW_DIR.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()   # <-- MOVED HERE (above _load_config)
         self.config = self._load_config()
         self.status = "Offline ready"
         self.active_log_instance = ""
         self._versions_cache = None
-        self._lock = threading.Lock()
 
     def _load_config(self) -> dict:
         if not CONFIG_FILE.exists():
